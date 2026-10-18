@@ -115,6 +115,17 @@ export function createMarketplaceRequest(fields) {
   return request('/v1/marketplace/requests', { method: 'POST', body: JSON.stringify(fields) }, true);
 }
 
+export function getAgencyRequestTemplates() {
+  return request('/v1/marketplace/request-templates');
+}
+
+export function createAgencyRequestTemplate(name, sourceRequestId) {
+  return request('/v1/marketplace/request-templates', {
+    method: 'POST',
+    body: JSON.stringify({ name, source_request_id: sourceRequestId }),
+  }, true);
+}
+
 export function getMarketplaceRequest(requestId) {
   return request(`/v1/marketplace/requests/${requestId}`);
 }
@@ -403,6 +414,10 @@ export function resolveAdminReport(reportId, decision, note) {
 
 export function listAdminOrganizations(search = '') {
   return request(`/v1/admin/organizations?${new URLSearchParams({ search })}`);
+}
+
+export function openAdminSupportView(organizationId, reason) {
+  return request(`/v1/admin/organizations/${organizationId}/support-view`, { method: 'POST', body: JSON.stringify({ reason }) }, true);
 }
 
 export function suspendOrganization(organizationId, reason) {

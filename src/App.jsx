@@ -41,30 +41,25 @@ import { TeamPanel } from './TeamPanel.jsx';
 import { AttachmentList, OfferDetails, OfferFormModal } from './OfferForm.jsx';
 import { ReportDialog } from './ReportDialog.jsx';
 import { CapabilitiesContext, useCan } from './capabilities.js';
-import { formatMinor, toMinorUnits } from './money.js';
+import { formatMinor, fromMinorUnits, toMinorUnits } from './money.js';
 import { labelFor, useReferenceData } from './referenceData.js';
 import { MfaChallengePage, MfaSecurityPanel, MfaSetupPage } from './MfaSecurity.jsx';
 import { CookieNotice, LegalAcceptanceGate, LegalLinks } from './Legal.jsx';
 import { AccountPanel, DeletionPendingPage } from './AccountPanel.jsx';
 import { DestinationPicker } from './DestinationPicker.jsx';
 import { AudiencePreview, LeadBadges, StopsEditor, routeText } from './LeadDestinations.jsx';
-import { AlertPreferencesPanel } from './SellerSettings.jsx';
-import { BookingsWorkspace } from './Bookings.jsx';
-import { NotificationSettings } from './NotificationSettings.jsx';
-import { IntegrationsPanel } from './Integrations.jsx';
-import { ReportsWorkspace } from './Reports.jsx';
-import { SessionManagementPanel } from './Sessions.jsx';
-import { VerificationDocuments } from './SellerDocuments.jsx';
 import {
   acceptOfferNegotiation,
   awardMarketplaceOffer,
   cancelMarketplaceRequest,
   changeRequestTrip,
   createMarketplaceRequest,
+  createAgencyRequestTemplate,
   createOfferNegotiation,
   declineOfferNegotiation,
   extendMarketplaceRequestDeadline,
   getCurrentSession,
+  getAgencyRequestTemplates,
   getRequestMessages,
   listOrganizations,
   listHotelInventory,
@@ -97,19 +92,24 @@ import {
   uploadOfferAttachment,
   withdrawOfferNegotiation,
 } from './api.js';
-import {
-  DmcOffers,
-  DmcOverview,
-  DmcRequestWorkspace,
-  HotelAvailability,
-  HotelOverview,
-  HotelRequestWorkspace,
-  RoleProfile,
-} from './RoleWorkspaces.jsx';
 
 // Markdown rendering is only needed on these screens, so they load on demand.
 const AdminWorkspace = lazy(() => import('./AdminWorkspace.jsx'));
 const LegalPage = lazy(() => import('./LegalPage.jsx'));
+const AlertPreferencesPanel = lazy(() => import('./SellerSettings.jsx').then((module) => ({ default: module.AlertPreferencesPanel })));
+const BookingsWorkspace = lazy(() => import('./Bookings.jsx').then((module) => ({ default: module.BookingsWorkspace })));
+const NotificationSettings = lazy(() => import('./NotificationSettings.jsx').then((module) => ({ default: module.NotificationSettings })));
+const IntegrationsPanel = lazy(() => import('./Integrations.jsx').then((module) => ({ default: module.IntegrationsPanel })));
+const ReportsWorkspace = lazy(() => import('./Reports.jsx').then((module) => ({ default: module.ReportsWorkspace })));
+const SessionManagementPanel = lazy(() => import('./Sessions.jsx').then((module) => ({ default: module.SessionManagementPanel })));
+const VerificationDocuments = lazy(() => import('./SellerDocuments.jsx').then((module) => ({ default: module.VerificationDocuments })));
+const DmcOffers = lazy(() => import('./RoleWorkspaces.jsx').then((module) => ({ default: module.DmcOffers })));
+const DmcOverview = lazy(() => import('./RoleWorkspaces.jsx').then((module) => ({ default: module.DmcOverview })));
+const DmcRequestWorkspace = lazy(() => import('./RoleWorkspaces.jsx').then((module) => ({ default: module.DmcRequestWorkspace })));
+const HotelAvailability = lazy(() => import('./RoleWorkspaces.jsx').then((module) => ({ default: module.HotelAvailability })));
+const HotelOverview = lazy(() => import('./RoleWorkspaces.jsx').then((module) => ({ default: module.HotelOverview })));
+const HotelRequestWorkspace = lazy(() => import('./RoleWorkspaces.jsx').then((module) => ({ default: module.HotelRequestWorkspace })));
+const RoleProfile = lazy(() => import('./RoleWorkspaces.jsx').then((module) => ({ default: module.RoleProfile })));
 const loadingScreen = <main className="auth-wait">Loading...</main>;
 
 function App() {
@@ -809,6 +809,10 @@ function CreateRequestModal({ draft, onClose, onCreate, onPublish }) {
   const [stops, setStops] = useState([]);
   const [hotelCategory, setHotelCategory] = useState('');
   const [importedValues, setImportedValues] = useState(null);
+  const [requestTemplates, setRequestTemplates] = useState([]);
+  const [selectedTemplateId, setSelectedTemplateId] = useState('');
+  const [templateName, setTemplateName] = useState('');
+  const [templateBusy, setTemplateBusy] = useState(false);
   const requestFormRef = useRef(null);
   const [, setPreviewRevision] = useState(0);
   const isHotelOnly = reference?.requirementTypes.find((type) => type.value === requirementType)?.audience === 'hotelier';
@@ -848,6 +852,16 @@ function CreateRequestModal({ draft, onClose, onCreate, onPublish }) {
     if (importedValues) setPreviewRevision((revision) => revision + 1);
   }, [importedValues?.importKey]);
 
+  useEffect(() => {
+    let active = true;
+    getAgencyRequestTemplates().then(({ templates }) => {
+      if (active) setRequestTemplates(templates);
+    }).catch((error) => {
+      if (active) setFormError(error.message);
+    });
+    return () => { active = false; };
+  }, []);
+
   async function importCrmRequest(event) {
     const file = event.target.files?.[0];
     event.target.value = '';
@@ -856,6 +870,15 @@ function CreateRequestModal({ draft, onClose, onCreate, onPublish }) {
     try {
       const parsed = JSON.parse(await file.text());
       const source = parsed?.request ?? parsed;
+      await applyRequestSource(source, 'CRM request imported. Review all details before saving.');
+    } catch (error) {
+      setFormError(error instanceof SyntaxError ? 'Choose a valid CRM JSON export.' : error.message);
+    }
+  }
+
+  async function applyRequestSource(source, successMessage) {
+    setFormError('');
+    try {
       if (!source || typeof source !== 'object' || Array.isArray(source)) throw new Error('The CRM export must contain a request object.');
       const nextRequirement = source.requirement_type ?? source.requirementType;
       if (!reference.requirementTypes.some((item) => item.value === nextRequirement)) throw new Error('Choose a supported request type in the CRM export.');
@@ -878,7 +901,7 @@ function CreateRequestModal({ draft, onClose, onCreate, onPublish }) {
       if (importedServices.some((service) => !allowedServiceValues.has(service))) throw new Error('The CRM export includes a service that is not valid for this request type.');
       const groupType = source.group_type ?? source.groupType;
       if (!reference.groupTypes.some((item) => item.value === groupType)) throw new Error('The CRM export must include a supported group type.');
-      const nextDateMode = source.travel_month || source.travelMonth ? 'month' : 'exact';
+      const nextDateMode = source.date_mode === 'month' || source.travel_month || source.travelMonth ? 'month' : 'exact';
       const nextNights = source.nights ?? (source.travel_start_date && source.travel_end_date ? differenceInCalendarDays(parseISO(source.travel_end_date), parseISO(source.travel_start_date)) : null);
       if (!Number.isInteger(Number(nextNights)) || Number(nextNights) < 1) throw new Error('The CRM export must include travel dates or a travel month and nights.');
       if (requirement.maxDestinations != null && resolved.length > requirement.maxDestinations) throw new Error(`${requirement.label} can include at most ${requirement.maxDestinations} destination(s).`);
@@ -886,7 +909,10 @@ function CreateRequestModal({ draft, onClose, onCreate, onPublish }) {
       setRequirementType(nextRequirement);
       setDateMode(nextDateMode);
       setHotelCategory(source.hotel_category == null ? '' : String(source.hotel_category));
-      setImportedValues({ ...source, group_type: groupType, services: importedServices, nights: Number(nextNights), importKey: Date.now() });
+      const budgetCurrency = source.budget_currency ?? source.budgetCurrency;
+      const budgetMin = source.budget_min ?? (source.budget_min_minor == null || !budgetCurrency ? '' : fromMinorUnits(source.budget_min_minor, budgetCurrency));
+      const budgetMax = source.budget_max ?? (source.budget_max_minor == null || !budgetCurrency ? '' : fromMinorUnits(source.budget_max_minor, budgetCurrency));
+      setImportedValues({ ...source, budget_min: budgetMin, budget_max: budgetMax, group_type: groupType, services: importedServices, nights: Number(nextNights), importKey: Date.now() });
       if (isHotelRequest) {
         setDestination(resolved.map((item) => item.destination));
         setStops([]);
@@ -896,9 +922,35 @@ function CreateRequestModal({ draft, onClose, onCreate, onPublish }) {
       }
       setVisibility('open');
       setInvitedSuppliers([]);
-      setFormError('CRM request imported. Review all details before saving.');
+      setFormError(successMessage);
     } catch (error) {
-      setFormError(error instanceof SyntaxError ? 'Choose a valid CRM JSON export.' : error.message);
+      setFormError(error.message);
+    }
+  }
+
+  async function applyRequestTemplate(event) {
+    const template = requestTemplates.find((item) => item.id === event.target.value);
+    setSelectedTemplateId(template?.id ?? '');
+    if (!template) return;
+    await applyRequestSource(template.payload, `Template "${template.name}" loaded. Choose current travel dates and review all details.`);
+  }
+
+  async function saveRequestTemplate() {
+    if (!draft || !templateName.trim()) {
+      setFormError('Enter a name for this request template.');
+      return;
+    }
+    setTemplateBusy(true);
+    setFormError('');
+    try {
+      const { template } = await createAgencyRequestTemplate(templateName.trim(), draft.id);
+      setRequestTemplates((items) => [...items, template].sort((left, right) => left.name.localeCompare(right.name)));
+      setTemplateName('');
+      setFormError(`Template "${template.name}" saved.`);
+    } catch (error) {
+      setFormError(error.message);
+    } finally {
+      setTemplateBusy(false);
     }
   }
 
@@ -986,10 +1038,13 @@ function CreateRequestModal({ draft, onClose, onCreate, onPublish }) {
           <>
             <p className="modal-copy">This allowlisted snapshot is what matched sellers will receive. No traveler names, contacts, or internal notes are included.</p>
             <dl className="request-preview-list"><div><dt>Lead type</dt><dd>{labelFor(reference?.requirementTypes, draft.requirementType)}</dd></div><div><dt>Destination</dt><dd>{draft.destinations?.length ? routeText(draft.destinations) : draft.destination}, {draft.destinationCountry}</dd></div><div><dt>Travel</dt><dd>{draft.dates} / {draft.nights} nights</dd></div><div><dt>Travelers</dt><dd>{draft.travelers}</dd></div>{draft.childAges?.length > 0 && <div><dt>Child ages</dt><dd>{draft.childAges.join(', ')}</dd></div>}{draft.specialRequests && <div><dt>Special requests</dt><dd>{draft.specialRequests}</dd></div>}<div><dt>Services</dt><dd>{draft.services.map((service) => labelFor(reference?.services, service)).join(', ')}</dd></div><div><dt>Response deadline</dt><dd>{new Date(draft.responseDeadline).toLocaleString()}</dd></div><div><dt>Visibility</dt><dd>{labelFor(reference?.requestVisibilities, draft.visibility)}</dd></div>{draft.invitedSellers?.length > 0 && <div><dt>Invited suppliers</dt><dd>{draft.invitedSellers.map((seller) => seller.name).join(', ')}</dd></div>}</dl>
+            <div className="request-form-grid"><label className="field-label">Save reusable template<input className="form-input" value={templateName} maxLength={80} onChange={(event) => setTemplateName(event.target.value)} placeholder="e.g. Kyoto family itinerary" /></label><button type="button" className="secondary-button" onClick={saveRequestTemplate} disabled={templateBusy}>{templateBusy ? 'Saving template...' : 'Save template'}</button></div>
+            {formError && <p className={formError.startsWith('Template "') ? 'import-success' : 'auth-error'} role={formError.startsWith('Template "') ? 'status' : 'alert'}>{formError}</p>}
             <div className="modal-actions"><button type="button" className="secondary-button" onClick={onClose}>Keep draft</button><button type="button" className="primary-button" onClick={onPublish}>Publish request</button></div>
           </>
         ) : !reference ? <div className="empty-state">{referenceError || 'Loading request options...'}</div> : (
           <>
+          {requestTemplates.length > 0 && <label className="field-label">Use a saved request template<select className="form-select" value={selectedTemplateId} onChange={applyRequestTemplate}><option value="">Choose a template</option>{requestTemplates.map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}</select></label>}
           <label className="secondary-button document-upload"><FileUp size={15} />Import CRM JSON<input type="file" className="visually-hidden" accept="application/json,.json" onChange={importCrmRequest} /></label>
           <form ref={requestFormRef} key={importedValues?.importKey ?? 'blank-request'} className="request-form" onChange={() => setPreviewRevision((revision) => revision + 1)} onSubmit={submitDraft}>
             <fieldset className="requirement-picker"><legend>What do you need?</legend>
@@ -1014,7 +1069,7 @@ function CreateRequestModal({ draft, onClose, onCreate, onPublish }) {
             <label className="field-label">Response deadline<input className="form-input" name="responseDeadline" type="datetime-local" required min={format(addHours(now, deadlineLimits.minHours), deadlineInputFormat)} max={format(addDays(now, deadlineLimits.maxDays), deadlineInputFormat)} defaultValue={format(addHours(now, deadlineLimits.defaultHours), deadlineInputFormat)} /></label>
             <label className="field-label">Who can see this request<select className="form-select" value={visibility} onChange={(event) => setVisibility(event.target.value)}>{reference.requestVisibilities.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
             {visibility !== 'open' && <SupplierInvitePicker selected={invitedSuppliers} onChange={setInvitedSuppliers} maxInvited={reference.limits.maxInvitedSuppliers} />}
-            {formError && <p className={formError.startsWith('CRM request imported') ? 'import-success' : 'auth-error'} role={formError.startsWith('CRM request imported') ? 'status' : 'alert'}>{formError}</p>}
+            {formError && <p className={formError.startsWith('CRM request imported') || formError.startsWith('Template "') ? 'import-success' : 'auth-error'} role={formError.startsWith('CRM request imported') || formError.startsWith('Template "') ? 'status' : 'alert'}>{formError}</p>}
             <div className="modal-actions"><button type="button" className="secondary-button" onClick={onClose}>Cancel</button><button type="submit" className="primary-button" disabled={saving}>{saving ? 'Saving...' : 'Save draft and preview'}</button></div>
           </form>
           </>

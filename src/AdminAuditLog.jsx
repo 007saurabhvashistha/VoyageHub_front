@@ -44,7 +44,7 @@ export function AdminAuditLog() {
     </div>
     <form className="audit-filter-form" onSubmit={submit}>
       <label className="field-label">Search<input className="form-input" name="q" defaultValue={filters.q} placeholder="Organization, actor, action, or details" /></label>
-      <label className="field-label">Source<input className="form-input" name="source" defaultValue={filters.source} placeholder="e.g. organization" /></label>
+      <label className="field-label">Source<input className="form-input" name="source" defaultValue={filters.source} placeholder="e.g. support_view" /></label>
       <label className="field-label">Action<input className="form-input" name="action" defaultValue={filters.action} placeholder="e.g. document.expired" /></label>
       <label className="field-label">From<input className="form-input" name="from" type="date" defaultValue={filters.from} /></label>
       <label className="field-label">To<input className="form-input" name="to" type="date" defaultValue={filters.to} /></label>
