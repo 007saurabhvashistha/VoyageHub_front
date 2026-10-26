@@ -38,13 +38,37 @@ export function DmcRequestWorkspace({ requests, sellerProfile, loading, onRespon
   );
 }
 
+const sellerOfferFilters = [
+  { value: 'all', label: 'All', matches: () => true },
+  { value: 'active', label: 'Active', matches: (offer) => ['submitted', 'shortlisted'].includes(offer.status) },
+  { value: 'won', label: 'Won', matches: (offer) => offer.status === 'accepted' },
+  { value: 'lost', label: 'Lost', matches: (offer) => offer.status === 'rejected' },
+  { value: 'withdrawn', label: 'Withdrawn', matches: (offer) => offer.status === 'withdrawn' },
+];
+
+export function filterSellerOffers(offers, filter, query) {
+  const rule = sellerOfferFilters.find((item) => item.value === filter) ?? sellerOfferFilters[0];
+  const text = query.trim().toLowerCase();
+  return offers.filter((offer) => rule.matches(offer)
+    && (!text || `${offer.requestCode ?? ''} ${offer.destination ?? ''}`.toLowerCase().includes(text)));
+}
+
 export function DmcOffers({ offers, loading }) {
+  const [filter, setFilter] = useState('all');
+  const [query, setQuery] = useState('');
+  const visibleOffers = filterSellerOffers(offers, filter, query);
   return (
     <section className="surface-section full-section role-inbox">
       <div className="section-heading request-list-heading"><div><p className="eyebrow">YOUR SUBMISSIONS</p><h2>My offers <span className="heading-count">{offers.length}</span></h2></div><span className="match-filter"><Clock3 size={14} />Your organization only</span></div>
-      {loading ? <div className="empty-state">Loading your offers...</div> : offers.length ? <div className="role-table-wrap"><table className="role-table"><thead><tr><th>REQUEST</th><th>DESTINATION</th><th>YOUR PRICE</th><th>STATUS</th><th>RANK</th></tr></thead><tbody>
-        {offers.map((offer) => <tr key={offer.id}><td><strong>{offer.requestCode}</strong><small>{new Date(offer.createdAt).toLocaleDateString()}</small></td><td>{offer.destination}</td><td><strong>{formatMinor(offer.totalMinor, offer.currency)}</strong><small>Valid through {new Date(offer.validityUntil).toLocaleDateString()}</small></td><td><span className={`status-pill ${offer.status === 'accepted' ? 'awarded' : 'open'}`}><i />{offer.status}</span>{offer.needsReconfirmation && <span className="status-pill draft"><i />Re-confirm needed</span>}{offer.outcomeReason && <small className="outcome-reason">Reason: {offer.outcomeReason}</small>}</td><td><span className="rank-value">{offer.rank} <small>of {offer.eligibleCount}</small></span></td></tr>)}
-      </tbody></table></div> : <div className="empty-state"><MessageSquareText size={22} /><strong>No offers submitted</strong><span>Offers you submit to matched requests appear here.</span></div>}
+      <div className="table-toolbar">
+        <div className="filter-tabs" role="group" aria-label="Filter offers by outcome">
+          {sellerOfferFilters.map((item) => <button key={item.value} type="button" className={filter === item.value ? 'selected' : ''} aria-pressed={filter === item.value} onClick={() => setFilter(item.value)}>{item.label} <small>{filterSellerOffers(offers, item.value, '').length}</small></button>)}
+        </div>
+        <label className="search-field"><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search request or destination" aria-label="Search offers" maxLength="100" /></label>
+      </div>
+      {loading ? <div className="empty-state">Loading your offers...</div> : visibleOffers.length ? <div className="role-table-wrap"><table className="role-table"><thead><tr><th>REQUEST</th><th>DESTINATION</th><th>YOUR PRICE</th><th>STATUS</th><th>RANK</th></tr></thead><tbody>
+        {visibleOffers.map((offer) => <tr key={offer.id}><td><strong>{offer.requestCode}</strong><small>{new Date(offer.createdAt).toLocaleDateString()}</small></td><td>{offer.destination}</td><td><strong>{formatMinor(offer.totalMinor, offer.currency)}</strong><small>Valid through {new Date(offer.validityUntil).toLocaleDateString()}</small></td><td><span className={`status-pill ${offer.status === 'accepted' ? 'awarded' : 'open'}`}><i />{offer.status}</span>{offer.needsReconfirmation && <span className="status-pill draft"><i />Re-confirm needed</span>}{offer.outcomeReason && <small className="outcome-reason">Reason: {offer.outcomeReason}</small>}</td><td><span className="rank-value">{offer.rank} <small>of {offer.eligibleCount}</small></span></td></tr>)}
+      </tbody></table></div> : offers.length ? <div className="empty-state"><MessageSquareText size={22} /><strong>No offers match</strong><span>Try another filter or search.</span></div> : <div className="empty-state"><MessageSquareText size={22} /><strong>No offers submitted</strong><span>Offers you submit to matched requests appear here.</span></div>}
       <p className="privacy-note"><UsersRound size={15} />Rank shows your position and eligible-offer count only. Competitor prices are never shown.</p>
     </section>
   );

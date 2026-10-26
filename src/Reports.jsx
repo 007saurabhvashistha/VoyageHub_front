@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Award, Clock3, RefreshCw, Star, TrendingDown, Trophy } from 'lucide-react';
-import { getAgencyReport, getSellerPerformance } from './api.js';
+import { Award, BedDouble, Clock3, RefreshCw, Star, TrendingDown, Trophy } from 'lucide-react';
+import { getAgencyReport, getHotelierPerformance, getSellerPerformance } from './api.js';
 import { formatMinor } from './money.js';
 
 function metricValue(value, suffix = '') {
@@ -22,12 +22,17 @@ export function ReportsWorkspace({ role }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const isAgency = role === 'agency';
+  const isHotelier = role === 'hotelier';
 
   async function refresh(nextRange = range) {
     setBusy(true);
     setError('');
     try {
-      const result = isAgency ? await getAgencyReport(nextRange) : await getSellerPerformance(nextRange);
+      const result = isAgency
+        ? await getAgencyReport(nextRange)
+        : isHotelier
+          ? await getHotelierPerformance(nextRange)
+          : await getSellerPerformance(nextRange);
       setMetrics(result.metrics);
       setRange(nextRange);
     } catch (requestError) {
@@ -45,8 +50,11 @@ export function ReportsWorkspace({ role }) {
     refresh({ from: event.currentTarget.elements.from.value, to: event.currentTarget.elements.to.value });
   }
 
+  const eyebrow = isAgency ? 'AGENCY REPORTS' : isHotelier ? 'HOTELIER PERFORMANCE' : 'SELLER PERFORMANCE';
+  const title = isAgency ? 'Marketplace results' : isHotelier ? 'Property conversion & rates' : 'Offer outcomes';
+
   return <section className="surface-section full-section reports-panel">
-    <div className="section-heading request-list-heading"><div><p className="eyebrow">{isAgency ? 'AGENCY REPORTS' : 'SELLER PERFORMANCE'}</p><h2>{isAgency ? 'Marketplace results' : 'Offer outcomes'}</h2></div>
+    <div className="section-heading request-list-heading"><div><p className="eyebrow">{eyebrow}</p><h2>{title}</h2></div>
       <form className="report-range-form" onSubmit={submit}>
         <label>From<input type="date" name="from" value={range.from} onChange={(event) => setRange((current) => ({ ...current, from: event.target.value }))} /></label>
         <label>To<input type="date" name="to" value={range.to} onChange={(event) => setRange((current) => ({ ...current, to: event.target.value }))} /></label>
@@ -64,6 +72,25 @@ export function ReportsWorkspace({ role }) {
         </div>
         <div className="report-supporting-data"><div className="section-heading"><div><p className="eyebrow">BUDGET SAVINGS</p><h3>Below-budget awards</h3></div></div>
           {metrics.savingsByCurrency.length ? <div className="report-breakdown">{metrics.savingsByCurrency.map((item) => <div key={item.currency}><span>{item.currency} / {item.requestCount} requests</span><strong>{formatMinor(Number(item.totalMinor), item.currency)}</strong></div>)}</div> : <div className="empty-state">No comparable awards below the request budget in this period.</div>}
+        </div>
+      </> : isHotelier ? <>
+        <div className="report-metric-strip">
+          <Metric label="Decided offers" value={metricValue(metrics.decidedOffers)} detail="Accepted or not selected" icon={Award} />
+          <Metric label="Win rate" value={metricValue(metrics.winRatePercent, '%')} detail={`${metrics.wins} awarded bookings`} icon={Trophy} />
+          <Metric
+            label="Average rate won"
+            value={metrics.averageRateWonMinor != null ? formatMinor(metrics.averageRateWonMinor, metrics.averageRateWonCurrency) : '—'}
+            detail={metrics.averageRateWonMinor != null ? 'Average nightly rate won' : 'No won rates in period'}
+            icon={BedDouble}
+          />
+          <Metric label="Response time" value={metricValue(metrics.responseTimeMinutes, ' min')} detail="Average from publish to quote" icon={Clock3} />
+          <Metric label="Average rating" value={metricValue(metrics.averageRating)} detail={`${metrics.ratingCount} verified reviews`} icon={Star} />
+        </div>
+        <div className="report-supporting-data"><div className="section-heading"><div><p className="eyebrow">WON NIGHTLY RATES</p><h3>Average won rate by currency</h3></div></div>
+          {metrics.averageRateWonByCurrency?.length ? <div className="report-breakdown">{metrics.averageRateWonByCurrency.map((item) => <div key={item.currency}><span><BedDouble size={14} />{item.currency} / {item.wonCount} won booking{item.wonCount === 1 ? '' : 's'} ({item.totalRoomNights} room night{item.totalRoomNights === 1 ? '' : 's'})</span><strong>{formatMinor(item.averageRateMinor, item.currency)} / night</strong></div>)}</div> : <div className="empty-state">No won room rates in this period.</div>}
+        </div>
+        <div className="report-supporting-data"><div className="section-heading"><div><p className="eyebrow">LOST OFFERS</p><h3>Reasons for not being selected</h3></div></div>
+          {metrics.lostReasons?.length ? <div className="report-breakdown">{metrics.lostReasons.map((item) => <div key={item.reason}><span><TrendingDown size={14} />{item.reason}</span><strong>{item.count}</strong></div>)}</div> : <div className="empty-state">No lost-offer reasons in this period.</div>}
         </div>
       </> : <>
         <div className="report-metric-strip">

@@ -14,6 +14,7 @@ async function request(path, options = {}, csrfRequired = false, csrfPath = '/v1
   const response = await fetch(`/api${path}`, {
     ...options,
     credentials: 'include',
+    referrerPolicy: 'no-referrer',
     headers,
   });
 
@@ -140,6 +141,10 @@ export function listMarketplaceOffers() {
 
 export function listRequestOffers(requestId) {
   return request(`/v1/marketplace/requests/${requestId}/offers`);
+}
+
+export function getRequestSellerResponses(requestId) {
+  return request(`/v1/marketplace/requests/${encodeURIComponent(requestId)}/seller-responses`);
 }
 
 export function exportOfferToAviatCrm(offerId, payload) {
@@ -707,6 +712,10 @@ export function getAgencyReport(range = {}) {
 
 export function getSellerPerformance(range = {}) {
   return request(`/v1/reports/seller${reportQuery(range)}`);
+}
+
+export function getHotelierPerformance(range = {}) {
+  return request(`/v1/reports/hotel${reportQuery(range)}`);
 }
 
 export function getAdminMarketplaceAnalytics(range = {}) {

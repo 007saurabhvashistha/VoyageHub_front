@@ -48,6 +48,7 @@ import { CookieNotice, LegalAcceptanceGate, LegalLinks } from './Legal.jsx';
 import { AccountPanel, DeletionPendingPage } from './AccountPanel.jsx';
 import { DestinationPicker } from './DestinationPicker.jsx';
 import { AudiencePreview, LeadBadges, StopsEditor, routeText } from './LeadDestinations.jsx';
+import { DeadlineCountdown, OfferInclusionMatrix, SellerResponsePanel } from './RequestResponses.jsx';
 import {
   acceptOfferNegotiation,
   awardMarketplaceOffer,
@@ -386,7 +387,7 @@ function Workspace({ role, account }) {
 
   const filteredRequests = requests.filter((request) => {
     const matchesQuery = `${request.requestCode} ${request.destination} ${request.country}`.toLowerCase().includes(query.toLowerCase());
-    const matchesStatus = statusFilter === 'all' || request.status === statusFilter;
+    const matchesStatus = statusFilter === 'all' || request.status === statusFilter || request.lifecycleStatus === statusFilter;
     return matchesQuery && matchesStatus;
   });
 
@@ -1154,6 +1155,7 @@ function OfferComparison({ request, offers, onAward, onUndoAward, onShortlist, o
         <div className="modal-heading"><div><p className="eyebrow">AGENCY COMPARISON</p><h2 id="comparison-title">{request.destination} offers</h2></div><button className="icon-button" aria-label="Close comparison" onClick={onClose}><X size={18} /></button></div>
         <div className="trip-summary"><span><CalendarDays size={14} />{request.dates} / {request.nights} nights</span><span><UsersRound size={14} />{request.travelers}{request.roomCount ? ` / ${request.roomCount} rooms` : ''}</span>{request.tripChangedAt && <span className="status-pill draft"><i />Changed {new Date(request.tripChangedAt).toLocaleDateString()}</span>}{canChangeTrip && !awardTarget && <button className="secondary-button" onClick={onChangeTrip}>Change trip details</button>}{canWriteRequest && ['draft', 'open'].includes(request.status) && onRepost && !awardTarget && <button className="text-button" onClick={onRepost} title="The lead type cannot change after publishing. This cancels the lead and copies it into a new draft of the other type.">Repost as {labelFor(reference?.requirementTypes, reference?.requirementTypes.find((type) => type.value !== request.requirementType)?.value)}</button>}</div>
         <LeadBadges request={request} />
+        {!awardTarget && !negotiationTarget && <SellerResponsePanel request={request} />}
         {awaitingCount > 0 && !awardTarget && <p className="trip-change-note">{awaitingCount} offer(s) were priced for earlier trip details. They can be awarded once the seller re-confirms or revises them.</p>}
         {canUndo && <div className="negotiation-notice">
           <p>Awarded {new Date(request.awardedAt).toLocaleTimeString()}. You can undo this decision until {new Date(request.awardUndoUntil).toLocaleTimeString()}, as long as no booking has been confirmed. Every offer becomes active again and sellers are told.</p>
@@ -1207,6 +1209,7 @@ function OfferComparison({ request, offers, onAward, onUndoAward, onShortlist, o
                 </select>
               </label>
             </div>
+            <OfferInclusionMatrix offers={sortedOffers} reference={reference} />
             <div className="comparison-list">
               {sortedOffers.map((offer) => (
                 <article className="comparison-offer" key={offer.id}>
@@ -1553,7 +1556,9 @@ function pageSubtitle(page, role) {
   if (page === 'Security') return 'Manage authenticator sign-in and recovery codes.';
   if (page === 'Integrations') return 'Send marketplace events to your CRM as signed webhooks.';
   if (page === 'Reports') return 'Track response, awards and savings against your request budgets.';
-  if (page === 'Performance') return 'Review offer outcomes, response speed, loss reasons and verified ratings.';
+  if (page === 'Performance') return role === 'hotelier'
+    ? 'Track property win rate, average nightly rate won, response time and verified reviews.'
+    : 'Review offer outcomes, response speed, loss reasons and verified ratings.';
   if (page === 'Verification') return 'Upload business documents so sellers see your agency as verified.';
   if (page === 'Bookings') return role === 'agency'
     ? 'Confirm awarded offers, share guest details and track seller confirmations.'
@@ -1625,7 +1630,7 @@ function Metric({ label, value, note, icon: Icon, accent }) {
 }
 
 function RequestWorkspace({ requests, loading, query, setQuery, statusFilter, setStatusFilter, onCreate, onCloneRequest, onOpenRequest, onExtendDeadline, onCancelRequest }) {
-  const filters = [{ label: 'All requests', value: 'all' }, { label: 'Open', value: 'open' }, { label: 'Closed', value: 'closed' }, { label: 'Awarded', value: 'awarded' }, { label: 'Expired', value: 'expired' }, { label: 'Draft', value: 'draft' }];
+  const filters = [{ label: 'All requests', value: 'all' }, { label: 'Open', value: 'open' }, { label: 'Closed', value: 'closed' }, { label: 'Awarded', value: 'awarded' }, { label: 'Booked', value: 'booked' }, { label: 'Expired', value: 'expired' }, { label: 'Draft', value: 'draft' }];
   return (
     <section className="surface-section full-section">
       <div className="section-heading request-list-heading">
@@ -1657,7 +1662,7 @@ function RequestTable({ requests, compact = false, onOpenRequest, onCloneRequest
               <td><span className="table-primary">{request.dates}</span><small className="table-secondary">{request.deadline}</small></td>
               <td><span className="table-primary">{request.travelers}</span></td>
               <td><span className="offer-count">{Number(request.offers ?? 0).toString().padStart(2, '0')}</span><small className="table-secondary">responses</small></td>
-              <td><span className={`status-pill ${request.status}`}><i />{request.status[0].toUpperCase()}{request.status.slice(1)}</span></td>
+              <td><span className={`status-pill ${request.lifecycleStatus ?? request.status}`}><i />{(request.lifecycleStatus ?? request.status)[0].toUpperCase()}{(request.lifecycleStatus ?? request.status).slice(1)}</span>{request.status === 'open' && !compact && <DeadlineCountdown deadline={request.responseDeadline} />}</td>
               <td className="request-row-actions">{onCloneRequest && <button className="icon-button" aria-label={`Copy ${request.destination} request`} title="Copy request to a new draft" onClick={() => onCloneRequest(request)}><Copy size={15} /></button>}{onExtendDeadline && request.status === 'open' && <button className="icon-button" aria-label={`Extend deadline for ${request.requestCode}`} title="Extend response deadline" onClick={() => onExtendDeadline(request)}><Clock3 size={15} /></button>}{onCancelRequest && ['draft', 'open', 'closed'].includes(request.status) && <button className="icon-button" aria-label={`Cancel ${request.requestCode}`} title="Cancel request" onClick={() => onCancelRequest(request)}><X size={15} /></button>}<button className="icon-button row-open" aria-label={`Open ${request.destination} request`} onClick={() => onOpenRequest?.(request)}><ArrowUpRight size={16} /></button></td>
             </tr>
           ))}
