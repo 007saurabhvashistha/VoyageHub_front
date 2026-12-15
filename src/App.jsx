@@ -35,6 +35,7 @@ import {
 } from 'lucide-react';
 import { addDays, addHours, differenceInCalendarDays, format, parseISO } from 'date-fns';
 import AuthPage from './AuthPage.jsx';
+import ErrorBoundary from './ErrorBoundary.jsx';
 import AuthActionPage from './AuthActionPage.jsx';
 import AcceptInvitePage from './AcceptInvitePage.jsx';
 import { TeamPanel } from './TeamPanel.jsx';
@@ -64,6 +65,7 @@ import {
   createOfferNegotiation,
   declineOfferNegotiation,
   extendMarketplaceRequestDeadline,
+  checkApiHealth,
   getCurrentSession,
   getRequestMessages,
   listOrganizations,
@@ -115,9 +117,11 @@ const loadingScreen = <main className="auth-wait">Loading...</main>;
 function App() {
   return (
     <BrowserRouter>
+      <SessionExpiryListener />
+      <ErrorBoundary>
       <Suspense fallback={loadingScreen}>
       <Routes>
-        <Route path="/" element={<Navigate to="/register" replace />} />
+        <Route path="/" element={<HomeRedirect />} />
         <Route path="/register" element={<AuthPage mode="register" />} />
         <Route path="/login" element={<AuthPage mode="login" />} />
         <Route path="/verify-email" element={<AuthActionPage mode="verify" />} />
@@ -128,11 +132,59 @@ function App() {
         <Route path="/mfa-setup" element={<MfaSetupPage />} />
         <Route path="/workspace/:role/*" element={<WorkspaceRoute />} />
         <Route path="/legal/:type" element={<LegalPage />} />
-        <Route path="*" element={<Navigate to="/register" replace />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
       </Suspense>
+      </ErrorBoundary>
       <CookieNotice />
     </BrowserRouter>
+  );
+}
+
+function workspacePathFor(account) {
+  if (account.user?.isPlatformAdmin) return '/workspace/admin/verification';
+  return `/workspace/${account.organization.businessType}/overview`;
+}
+
+/** Sends signed-in users straight to their workspace and everyone else to sign in. */
+function HomeRedirect() {
+  const [target, setTarget] = useState(null);
+  useEffect(() => {
+    let active = true;
+    getCurrentSession()
+      .then((account) => active && setTarget(workspacePathFor(account)))
+      .catch(() => active && setTarget('/login'));
+    return () => { active = false; };
+  }, []);
+  return target ? <Navigate to={target} replace /> : loadingScreen;
+}
+
+/** api.js raises this when a workspace call answers 401 (session expired or revoked elsewhere). */
+function SessionExpiryListener() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    let handled = false;
+    const onExpired = () => {
+      if (handled) return;
+      handled = true;
+      navigate('/login', { replace: true, state: { notice: 'Your session has ended. Sign in again to continue.' } });
+      window.setTimeout(() => { handled = false; }, 2000);
+    };
+    window.addEventListener('voyagehub:session-expired', onExpired);
+    return () => window.removeEventListener('voyagehub:session-expired', onExpired);
+  }, [navigate]);
+  return null;
+}
+
+function NotFoundPage() {
+  return (
+    <main className="auth-wait">
+      <section>
+        <h1>Page not found</h1>
+        <p>The page you opened does not exist or has moved.</p>
+        <Link to="/">Go to your workspace</Link>
+      </section>
+    </main>
   );
 }
 
@@ -150,7 +202,7 @@ function WorkspaceRoute() {
     return () => { active = false; };
   }, [role]);
 
-  if (!allowedRole) return <Navigate to="/register" replace />;
+  if (!allowedRole) return <Navigate to="/" replace />;
   if (gate.status === 'checking') return <main className="auth-wait">Checking your account...</main>;
   if (gate.status === 'signed_out') return <Navigate to="/login" replace />;
   if (gate.status === 'unavailable') {
@@ -343,25 +395,31 @@ function Workspace({ role, account }) {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/v1/health/live')
-      .then((response) => {
-        if (!response.ok) throw new Error('API unavailable');
-        return response.json();
-      })
-      .then(() => active && setApiState('connected'))
-      .catch(() => active && setApiState('offline'));
-    return () => { active = false; };
+    const probe = () => checkApiHealth().then((healthy) => active && setApiState(healthy ? 'connected' : 'offline'));
+    probe();
+    const timer = window.setInterval(probe, 60000);
+    window.addEventListener('online', probe);
+    window.addEventListener('offline', probe);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener('online', probe);
+      window.removeEventListener('offline', probe);
+    };
   }, []);
 
   async function syncMarketplace() {
     setDataLoading(true);
     setMarketplaceError('');
     try {
-      const requestResult = await listMarketplaceRequests();
-      const offerResult = ['agency', 'dmc', 'hotelier'].includes(role) ? await listMarketplaceOffers() : { offers: [] };
-      const profileResult = role === 'dmc' || role === 'hotelier' ? await getSellerProfile() : null;
-      const inventoryResult = role === 'hotelier' ? await listHotelInventory(new Date().toISOString().slice(0, 10), new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10)) : { inventory: [] };
-      const notificationResult = await listNotifications();
+      // Independent reads: load them in parallel rather than one after another.
+      const [requestResult, offerResult, profileResult, inventoryResult, notificationResult] = await Promise.all([
+        listMarketplaceRequests(),
+        ['agency', 'dmc', 'hotelier'].includes(role) ? listMarketplaceOffers() : { offers: [] },
+        role === 'dmc' || role === 'hotelier' ? getSellerProfile() : null,
+        role === 'hotelier' ? listHotelInventory(new Date().toISOString().slice(0, 10), new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10)) : { inventory: [] },
+        listNotifications(),
+      ]);
       setRequests(requestResult.requests);
       setOffers(offerResult.offers);
       setSellerProfile(profileResult);

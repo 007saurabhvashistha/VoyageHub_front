@@ -1,6 +1,22 @@
 let csrfToken = '';
 
-async function request(path, options = {}, csrfRequired = false, csrfPath = '/v1/auth/csrf') {
+// The API base path. In development Vite proxies /api to the backend; a separately deployed
+// frontend can point VITE_API_BASE_URL at the API origin (which must list it in CORS_ALLOWED_ORIGINS).
+const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '/api').replace(/\/+$/, '');
+const JSON_TIMEOUT_MS = 30000;
+const UPLOAD_TIMEOUT_MS = 180000;
+
+// Session checks on these paths answer 401 as a normal "signed out" result, not an expiry.
+const SESSION_PROBE_PATHS = ['/v1/auth/me', '/v1/auth/login', '/v1/auth/register', '/v1/auth/mfa/challenge'];
+
+function notifySessionExpired(path) {
+  if (typeof window === 'undefined') return;
+  if (SESSION_PROBE_PATHS.some((probe) => path.startsWith(probe))) return;
+  if (!window.location.pathname.startsWith('/workspace')) return;
+  window.dispatchEvent(new CustomEvent('voyagehub:session-expired'));
+}
+
+async function request(path, options = {}, csrfRequired = false, csrfPath = '/v1/auth/csrf', retried = false) {
   if (csrfRequired && !csrfToken) {
     const session = await request(csrfPath);
     csrfToken = session.csrfToken;
@@ -11,17 +27,43 @@ async function request(path, options = {}, csrfRequired = false, csrfPath = '/v1
     ...options.headers,
   };
   if (csrfRequired) headers['x-csrf-token'] = csrfToken;
-  const response = await fetch(`/api${path}`, {
-    ...options,
-    credentials: 'include',
-    headers,
-  });
+  const isUpload = typeof FormData !== 'undefined' && options.body instanceof FormData;
+  let response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      signal: options.signal ?? AbortSignal.timeout(isUpload ? UPLOAD_TIMEOUT_MS : JSON_TIMEOUT_MS),
+      credentials: 'include',
+      headers,
+    });
+  } catch (networkError) {
+    const timedOut = networkError?.name === 'TimeoutError';
+    if (networkError?.name === 'AbortError') throw networkError;
+    const error = new Error(timedOut
+      ? 'The server took too long to respond. Check your connection and try again.'
+      : 'Cannot reach the VoyageHub server. Check your connection and try again.');
+    error.status = 0;
+    error.code = timedOut ? 'TIMEOUT' : 'NETWORK_ERROR';
+    throw error;
+  }
 
   const body = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
-    const error = new Error(body?.error?.message ?? 'The request could not be completed.');
+    // The session's CSRF token changes when the user signs in again (for example in another tab): refresh once.
+    if (response.status === 403 && body?.error?.code === 'CSRF_INVALID' && csrfRequired && !retried) {
+      csrfToken = '';
+      return request(path, options, csrfRequired, csrfPath, true);
+    }
+    if (response.status === 401) {
+      csrfToken = '';
+      notifySessionExpired(path);
+    }
+    const error = new Error(body?.error?.message ?? (response.status >= 500
+      ? 'Something went wrong on our side. Please try again in a moment.'
+      : 'The request could not be completed.'));
     error.status = response.status;
     error.code = body?.error?.code;
+    error.requestId = body?.error?.requestId ?? response.headers.get('x-request-id') ?? undefined;
     throw error;
   }
   if (body?.csrfToken) csrfToken = body.csrfToken;
@@ -758,4 +800,13 @@ export function linkPropertyProof(propertyId, documentId, proofType) {
 
 export function decidePropertyOwnership(propertyId, decision, reason) {
   return request(`/v1/admin/hotel-properties/${propertyId}/ownership-review`, { method: 'POST', body: JSON.stringify({ decision, reason }) }, true);
+}
+/** Liveness probe used for the connection indicator. Never throws. */
+export async function checkApiHealth() {
+  try {
+    const response = await fetch(`${API_BASE}/v1/health/live`, { signal: AbortSignal.timeout(8000), cache: 'no-store' });
+    return response.ok;
+  } catch {
+    return false;
+  }
 }
