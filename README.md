@@ -8,16 +8,32 @@ Standalone Lead Exchange web application. This repository is independent from Av
 
 ## Run locally
 
-Start the backend in another terminal first (`npm install` and `npm run dev` in `VoyageHub/backend`), then run:
+Start the backend in another terminal first (`npm install`, `npm run db:migrate`, optionally `npm run db:seed-demo`, then `npm run dev` in `VoyageHub_back`), then run:
 
 ```powershell
 npm install
 npm run dev
 ```
 
-Vite serves the app at `http://localhost:5173` and proxies `/api` to the backend on port 4000.
+Vite serves the app at `http://localhost:5180` (port set by `VITE_DEV_PORT`) and proxies `/api` to the backend on port 4000.
 
-Routes are `/register`, `/login`, `/workspace/agency/overview`, `/workspace/dmc/overview`, `/workspace/hotelier/overview`, and the promoted-admin route `/workspace/admin/verification`. Registration and login create real accounts through the backend and use an HttpOnly session cookie. Workspaces require an authenticated session.
+### Configuration (`.env`, see `.env.example`)
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `VITE_DEV_PORT` | `5180` | Dev server port (avoids clashing with other Vite apps on 5173). Keep the backend's `APP_BASE_URL` in step. |
+| `VITE_API_PROXY_TARGET` | `http://localhost:4000` | Backend the dev/preview server proxies `/api` to. |
+| `VITE_API_BASE_URL` | `/api` | For a frontend deployed on another origin than the API: the API's public URL. The backend must then list this frontend's origin in `CORS_ALLOWED_ORIGINS`. |
+
+### Resilience
+
+- A render error on one screen shows a recovery panel instead of a blank page; a stale lazy-loaded chunk after a redeploy triggers one automatic reload.
+- API calls time out (30 s, 3 min for uploads) with a clear message, network failures say the server cannot be reached, a stale CSRF token is refreshed and the call retried once, and a `401` inside a workspace returns to sign-in with a "session ended" notice.
+- `/` opens the signed-in user's workspace (or sign-in); unknown paths show a not-found page.
+- The connection indicator re-checks the API every minute and when the browser goes on/offline.
+- Production builds split vendor libraries into separately cached chunks.
+
+Routes are `/` (redirects to your workspace or sign-in), `/register`, `/login`, `/workspace/agency/overview`, `/workspace/dmc/overview`, `/workspace/hotelier/overview`, and the promoted-admin route `/workspace/admin/verification`. Registration and login create real accounts through the backend and use an HttpOnly session cookie. Workspaces require an authenticated session.
 
 ## Build
 

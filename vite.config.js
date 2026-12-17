@@ -9,8 +9,17 @@ const securityHeaders = {
   'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests",
 };
 
+const vendorChunks = {
+  'vendor-react': ['react', 'react-dom', 'react-router-dom'],
+  'vendor-ui': ['lucide-react', 'downshift', 'rc-tree', 'qrcode.react'],
+  'vendor-dnd': ['@dnd-kit/core', '@dnd-kit/sortable', '@dnd-kit/utilities'],
+  'vendor-date': ['date-fns'],
+};
+
 export default defineConfig(({ mode }) => {
-  const { VITE_AVIAT_CRM_API_BASE_URL: crmApiBaseUrl = '' } = loadEnv(mode, process.cwd(), 'VITE_AVIAT_CRM_API_BASE_URL');
+  const env = loadEnv(mode, process.cwd(), 'VITE_');
+  const crmApiBaseUrl = env.VITE_AVIAT_CRM_API_BASE_URL || '';
+  const apiBaseUrl = env.VITE_API_BASE_URL || '/api';
   if (crmApiBaseUrl) {
     let url;
     try {
@@ -22,28 +31,38 @@ export default defineConfig(({ mode }) => {
       throw new Error('VITE_AVIAT_CRM_API_BASE_URL must not contain credentials, query parameters or fragments.');
     }
   }
+  if (apiBaseUrl !== '/api') {
+    let url;
+    try {
+      url = new URL(apiBaseUrl);
+    } catch {
+      throw new Error('VITE_API_BASE_URL must be /api or a public HTTP(S) URL.');
+    }
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
+      throw new Error('VITE_API_BASE_URL must not contain credentials, query parameters or fragments.');
+    }
+  }
+  const proxy = {
+    '/api': {
+      target: env.VITE_API_PROXY_TARGET || 'http://localhost:4000',
+      changeOrigin: true,
+      rewrite: (path) => path.replace(/^\/api/, ''),
+    },
+  };
   return {
     envPrefix: [],
     define: {
       'import.meta.env.VITE_AVIAT_CRM_API_BASE_URL': JSON.stringify(crmApiBaseUrl),
+      'import.meta.env.VITE_API_BASE_URL': JSON.stringify(apiBaseUrl),
     },
     plugins: [react()],
-    preview: { headers: securityHeaders },
+    server: { port: Number(env.VITE_DEV_PORT || 5180), strictPort: true, proxy },
+    preview: { port: 4173, headers: securityHeaders, proxy },
     build: {
+      sourcemap: mode !== 'production' ? true : 'hidden',
       rollupOptions: {
         output: {
-          manualChunks(id) {
-            if (id.includes('/node_modules/date-fns/')) return 'date-fns';
-          },
-        },
-      },
-    },
-    server: {
-      proxy: {
-        '/api': {
-          target: 'http://localhost:4000',
-          changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/api/, ''),
+          manualChunks: vendorChunks,
         },
       },
     },
