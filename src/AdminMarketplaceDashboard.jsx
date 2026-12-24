@@ -31,6 +31,7 @@ export function AdminMarketplaceDashboard() {
     }
   }
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally runs only when the listed inputs change
   useEffect(() => { refresh({ from: '', to: '' }); }, []);
 
   function submit(event) {

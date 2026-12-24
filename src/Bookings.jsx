@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, Check, ClipboardCheck, Download, FileWarning, Lock, Paperclip, ShieldCheck, Upload, X } from 'lucide-react';
+import { ArrowUpRight, Check, ClipboardCheck, Download, FileWarning, Lock, ShieldCheck, Upload, X } from 'lucide-react';
 import {
   confirmBooking,
   confirmBookingReference,
@@ -225,6 +225,7 @@ function AfterTripFeedback({ booking }) {
     setTrust(await getBookingTrust(booking.id));
   }
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally runs only when the listed inputs change
   useEffect(() => { refresh().catch((requestError) => setError(requestError.message)); }, [booking.id]);
 
   async function submit(action) {

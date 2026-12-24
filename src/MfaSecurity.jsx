@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Check, Copy, KeyRound, ShieldCheck } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { confirmMfaEnrollment, disableMfa, getCurrentSession, getMfaStatus, rotateMfaRecoveryCodes, startMfaEnrollment, verifyMfaChallenge } from './api.js';

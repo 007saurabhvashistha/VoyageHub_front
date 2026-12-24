@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useLatestRequest } from './useLatestRequest.js';
 import Markdown from 'react-markdown';
 import { DatabaseBackup, Eye, FileText, Hotel, MapPin, Plus, RefreshCw, Search, ShieldCheck, SlidersHorizontal, Star, Upload } from 'lucide-react';
 import { createAdminDestination, decideHotelProperty, decidePropertyOwnership, getAdminDestination, getDestinationLevels, getOperationsStatus, getPlatformSettings, importFeaturedDestinations, listAdminDestinations, listAdminLegalDocuments, listPendingHotelProperties, publishLegalDocument, saveDestinationLevels, updateAdminDestination, updatePlatformSetting } from './api.js';
@@ -116,17 +117,22 @@ export function AdminDestinations() {
   const [featuredOnly, setFeaturedOnly] = useState(false);
   const [parentsEditor, setParentsEditor] = useState(null);
 
+  const beginSearch = useLatestRequest();
+
   async function refresh(search = query) {
+    const isCurrent = beginSearch();
     try {
-      setList(await listAdminDestinations({ q: search.trim(), featured: featuredOnly }));
+      const next = await listAdminDestinations({ q: search.trim(), featured: featuredOnly });
+      if (isCurrent()) setList(next);
     } catch (requestError) {
-      setError(requestError.message);
+      if (isCurrent()) setError(requestError.message);
     }
   }
 
   useEffect(() => {
     const timeout = window.setTimeout(() => refresh(query), 250);
     return () => window.clearTimeout(timeout);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally runs only when the listed inputs change
   }, [query, featuredOnly]);
 
   async function create(event) {

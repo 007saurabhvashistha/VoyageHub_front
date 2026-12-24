@@ -30,6 +30,7 @@ export function AdminAuditLog() {
     }
   }
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally runs only when the listed inputs change
   useEffect(() => { refresh(emptyFilters, 1); }, []);
 
   function submit(event) {

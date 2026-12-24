@@ -41,11 +41,13 @@ export function TeamPanel({ account }) {
     }
   }
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally runs only when the listed inputs change
   useEffect(() => { refresh(); }, [canManage]);
   useEffect(() => {
     if (inviteRole || !invitableRoles.length) return;
     const working = invitableRoles.filter((role) => role.capabilities.length).sort((left, right) => left.capabilities.length - right.capabilities.length);
     setInviteRole((working[0] ?? invitableRoles[0]).value);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally runs only when the listed inputs change
   }, [invitableRoles.length]);
 
   async function run(key, action, successMessage) {

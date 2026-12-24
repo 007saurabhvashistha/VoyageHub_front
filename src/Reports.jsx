@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useLatestRequest } from './useLatestRequest.js';
 import { Award, BedDouble, Clock3, RefreshCw, Star, TrendingDown, Trophy } from 'lucide-react';
 import { getAgencyReport, getHotelierPerformance, getSellerPerformance } from './api.js';
 import { formatMinor } from './money.js';
@@ -24,7 +25,10 @@ export function ReportsWorkspace({ role }) {
   const isAgency = role === 'agency';
   const isHotelier = role === 'hotelier';
 
+  const beginRefresh = useLatestRequest();
+
   async function refresh(nextRange = range) {
+    const isCurrent = beginRefresh();
     setBusy(true);
     setError('');
     try {
@@ -33,16 +37,20 @@ export function ReportsWorkspace({ role }) {
         : isHotelier
           ? await getHotelierPerformance(nextRange)
           : await getSellerPerformance(nextRange);
+      if (!isCurrent()) return;
       setMetrics(result.metrics);
       setRange(nextRange);
     } catch (requestError) {
-      setError(requestError.message);
+      if (isCurrent()) setError(requestError.message);
     } finally {
-      setLoading(false);
-      setBusy(false);
+      if (isCurrent()) {
+        setLoading(false);
+        setBusy(false);
+      }
     }
   }
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally runs only when the listed inputs change
   useEffect(() => { refresh({ from: '', to: '' }); }, [role]);
 
   function submit(event) {

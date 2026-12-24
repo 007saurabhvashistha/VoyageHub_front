@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useLatestRequest } from './useLatestRequest.js';
 import { Check, Flag, RefreshCw, ShieldCheck } from 'lucide-react';
 import { decideBookingDispute, getAdminDisputes } from './api.js';
 
@@ -12,18 +13,23 @@ export function AdminDisputes() {
   const [busyId, setBusyId] = useState('');
   const [error, setError] = useState('');
 
+  const beginRefresh = useLatestRequest();
+
   async function refresh() {
+    const isCurrent = beginRefresh();
     setLoading(true);
     setError('');
     try {
-      setDisputes((await getAdminDisputes(status)).disputes);
+      const { disputes: next } = await getAdminDisputes(status);
+      if (isCurrent()) setDisputes(next);
     } catch (requestError) {
-      setError(requestError.message);
+      if (isCurrent()) setError(requestError.message);
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
   }
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally runs only when the listed inputs change
   useEffect(() => { refresh(); }, [status]);
 
   async function decide(dispute, nextStatus) {

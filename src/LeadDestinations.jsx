@@ -72,6 +72,7 @@ export function AudiencePreview({ requirementType, destinationIds, hotelCategory
         .catch(() => active && setPreview(null));
     }, previewDelayMs);
     return () => { active = false; window.clearTimeout(timeout); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally runs only when the listed inputs change
   }, [key]);
   if (!preview) return null;
   const sellerWord = preview.audience === 'hotelier' ? 'hotel' : 'DMC';

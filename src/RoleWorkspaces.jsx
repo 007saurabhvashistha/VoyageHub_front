@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, BadgeCheck, Flag, BedDouble, Building2, CalendarDays, Check, ChevronRight, Clock3, Hotel, MapPin, MessageSquareText, Star, UsersRound, X } from 'lucide-react';
+import { ArrowUpRight, BadgeCheck, Flag, BedDouble, Building2, CalendarDays, Check, ChevronRight, Clock3, MapPin, MessageSquareText, Star, UsersRound, X } from 'lucide-react';
 import { formatMinor, fromMinorUnits, toMinorUnits } from './money.js';
 import { labelFor, useReferenceData } from './referenceData.js';
 import { useCan } from './capabilities.js';
