@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowUpRight, BadgeCheck, Flag, BedDouble, Building2, CalendarDays, Check, ChevronRight, Clock3, MapPin, MessageSquareText, Star, UsersRound, X } from 'lucide-react';
 import { formatMinor, fromMinorUnits, toMinorUnits } from './money.js';
 import { labelFor, useReferenceData } from './referenceData.js';
@@ -7,6 +8,8 @@ import { LeadBadges } from './LeadDestinations.jsx';
 import { CoverageEditor } from './CoverageEditor.jsx';
 import { HotelPropertiesManager } from './SellerSettings.jsx';
 import { VerificationDocuments } from './SellerDocuments.jsx';
+import { createHotelBlockedDate, deleteHotelBlockedDate, listHotelBlockedDates } from './api.js';
+import { blockPayload, blockedCellLabel, findBlock, formatBlockRange, isoDay, validateBlockForm } from './blockedDates.js';
 
 export function DmcOverview({ requests, offers, sellerProfile, loading, onOpenRequests, onOpenOffers, onRespond }) {
   const verified = sellerProfile?.verificationStatus === 'approved';
@@ -109,11 +112,13 @@ export function HotelAvailability({ inventory, loading, onSave }) {
   const canManageProfile = useCan('profile.manage');
   const [rows, setRows] = useState([]);
   const [saving, setSaving] = useState(false);
+  const blocksQuery = useHotelBlockedDates();
+  const blocks = blocksQuery.data ?? NO_BLOCKS;
   useEffect(() => {
     setRows(inventory.map((item) => ({
       date: item.date,
       roomType: item.roomType,
-      availableRooms: String(item.availableRooms),
+      availableRooms: String(item.configuredRooms ?? item.availableRooms),
       nightlyRate: item.nightlyRateMinor == null ? '' : String(fromMinorUnits(item.nightlyRateMinor, item.currency)),
       currency: item.currency,
     })));
@@ -144,9 +149,79 @@ export function HotelAvailability({ inventory, loading, onSave }) {
     <section className="surface-section full-section role-inbox">
       <div className="section-heading request-list-heading"><div><p className="eyebrow">ROOM INVENTORY</p><h2>Availability by date</h2></div><div className="inventory-actions"><button className="secondary-button" onClick={addRow}>Add date</button><button className="primary-button availability-save" disabled={saving || !rows.length || !canManageProfile} title={canManageProfile ? undefined : 'Only owners and managers can change inventory.'} onClick={saveRows}><Check size={15} />{saving ? 'Saving...' : 'Save inventory'}</button></div></div>
       {loading ? <div className="empty-state">Loading room inventory...</div> : rows.length ? <div className="availability-scroll"><table className="availability-table"><thead><tr><th>DATE</th><th>ROOM TYPE</th><th>ROOMS AVAILABLE</th><th>NIGHTLY RATE</th><th>CURRENCY</th><th><span className="visually-hidden">Remove row</span></th></tr></thead><tbody>
-        {rows.map((row, index) => <tr key={`${row.date}-${row.roomType}-${index}`}><td><input aria-label={`Inventory date ${index + 1}`} type="date" value={row.date} onChange={(event) => updateRow(index, 'date', event.target.value)} required /></td><td><input aria-label={`Room type ${index + 1}`} className="inventory-room-type" value={row.roomType} onChange={(event) => updateRow(index, 'roomType', event.target.value)} placeholder="e.g. Deluxe Twin" maxLength="120" required /></td><td><input aria-label={`Available rooms ${index + 1}`} type="number" min="0" max="100" value={row.availableRooms} onChange={(event) => updateRow(index, 'availableRooms', event.target.value)} required /></td><td><input aria-label={`Nightly rate ${index + 1}`} type="number" min="0" step="0.01" value={row.nightlyRate} onChange={(event) => updateRow(index, 'nightlyRate', event.target.value)} placeholder="Optional" /></td><td><select aria-label={`Inventory currency ${index + 1}`} value={row.currency} onChange={(event) => updateRow(index, 'currency', event.target.value)}>{(reference?.currencies ?? [row.currency]).map((code) => <option key={code} value={code}>{code}</option>)}</select></td><td><button className="icon-button" aria-label={`Remove inventory row ${index + 1}`} onClick={() => setRows((current) => current.filter((_, rowIndex) => rowIndex !== index))}><X size={16} /></button></td></tr>)}
+        {rows.map((row, index) => { const block = findBlock(blocks, row.date, row.roomType); return <tr key={`${row.date}-${row.roomType}-${index}`} className={block ? 'inventory-row-blocked' : undefined}><td><input aria-label={`Inventory date ${index + 1}`} type="date" value={row.date} onChange={(event) => updateRow(index, 'date', event.target.value)} required /></td><td><input aria-label={`Room type ${index + 1}`} className="inventory-room-type" value={row.roomType} onChange={(event) => updateRow(index, 'roomType', event.target.value)} placeholder="e.g. Deluxe Twin" maxLength="120" required /></td><td><input aria-label={block ? `Available rooms ${index + 1} when unblocked` : `Available rooms ${index + 1}`} type="number" min="0" max="100" value={row.availableRooms} onChange={(event) => updateRow(index, 'availableRooms', event.target.value)} required />{block && <span className="blocked-badge" role="note" aria-label={blockedCellLabel(block)} title={blockedCellLabel(block)}>Blocked</span>}</td><td><input aria-label={`Nightly rate ${index + 1}`} type="number" min="0" step="0.01" value={row.nightlyRate} onChange={(event) => updateRow(index, 'nightlyRate', event.target.value)} placeholder="Optional" /></td><td><select aria-label={`Inventory currency ${index + 1}`} value={row.currency} onChange={(event) => updateRow(index, 'currency', event.target.value)}>{(reference?.currencies ?? [row.currency]).map((code) => <option key={code} value={code}>{code}</option>)}</select></td><td><button className="icon-button" aria-label={`Remove inventory row ${index + 1}`} onClick={() => setRows((current) => current.filter((_, rowIndex) => rowIndex !== index))}><X size={16} /></button></td></tr>; })}
       </tbody></table></div> : <div className="empty-state"><CalendarDays size={22} /><strong>No inventory dates set</strong><span>Add a date and room type to begin tracking availability.</span></div>}
-      <p className="privacy-note"><CalendarDays size={15} />Inventory is private to your hotel organization. Set rooms available to zero to stop-sell a date.</p>
+      <BlockedDatesPanel blocks={blocks} loading={blocksQuery.isPending} loadError={blocksQuery.error?.message ?? ''} roomTypes={[...new Set(inventory.map((item) => item.roomType))]} canManage={canManageProfile} />
+      <p className="privacy-note"><CalendarDays size={15} />Inventory is private to your hotel organization. Block dates to stop-sell without changing your room counts.</p>
+    </section>
+  );
+}
+
+const NO_BLOCKS = [];
+const BLOCKS_WINDOW_DAYS = 365;
+const blockedDatesKey = ['hotel', 'blocked-dates'];
+
+function useHotelBlockedDates() {
+  return useQuery({
+    queryKey: blockedDatesKey,
+    queryFn: async () => (await listHotelBlockedDates(isoDay(), isoDay(BLOCKS_WINDOW_DAYS))).blocks,
+  });
+}
+
+const emptyBlockForm = () => ({ startDate: isoDay(), endDate: isoDay(), roomType: '', reason: '' });
+
+function BlockedDatesPanel({ blocks, loading, loadError, roomTypes, canManage }) {
+  const queryClient = useQueryClient();
+  const [form, setForm] = useState(emptyBlockForm);
+  const [formError, setFormError] = useState('');
+  const invalidate = () => Promise.all([
+    queryClient.invalidateQueries({ queryKey: blockedDatesKey }),
+    queryClient.invalidateQueries({ queryKey: ['marketplace'] }),
+  ]);
+  const createBlock = useMutation({
+    mutationFn: (values) => createHotelBlockedDate(blockPayload(values)),
+    onSuccess: async () => {
+      setForm(emptyBlockForm());
+      await invalidate();
+    },
+    onError: (error) => setFormError(error.message),
+  });
+  const removeBlock = useMutation({
+    mutationFn: (blockId) => deleteHotelBlockedDate(blockId),
+    onSettled: invalidate,
+    onError: (error) => setFormError(error.message),
+  });
+  const typeOptions = useMemo(() => roomTypes.filter(Boolean).sort((a, b) => a.localeCompare(b)), [roomTypes]);
+  const update = (field) => (event) => setForm((current) => ({ ...current, [field]: event.target.value }));
+
+  function submit(event) {
+    event.preventDefault();
+    const error = validateBlockForm(form);
+    setFormError(error);
+    if (!error) createBlock.mutate(form);
+  }
+
+  const disabledTitle = canManage ? undefined : 'Only owners and managers can block dates.';
+  return (
+    <section className="blocked-dates" aria-labelledby="blocked-dates-heading">
+      <h3 id="blocked-dates-heading">Block dates</h3>
+      <p className="blocked-dates-hint">Stop-sell a date range for the whole property or one room type. Blocked nights show as 0 available and are not offered to new requests.</p>
+      <form className="blocked-dates-form" onSubmit={submit} noValidate>
+        <label className="field-label">Start date<input className="form-input" type="date" value={form.startDate} min={isoDay()} onChange={update('startDate')} required /></label>
+        <label className="field-label">End date<input className="form-input" type="date" value={form.endDate} min={form.startDate || isoDay()} onChange={update('endDate')} required /></label>
+        <label className="field-label">Room type<select className="form-select" value={form.roomType} onChange={update('roomType')}><option value="">All room types</option>{typeOptions.map((type) => <option key={type} value={type}>{type}</option>)}</select></label>
+        <label className="field-label">Reason<input className="form-input" value={form.reason} onChange={update('reason')} maxLength="200" placeholder="Optional, e.g. renovation" /></label>
+        <button className="primary-button" type="submit" disabled={!canManage || createBlock.isPending} title={disabledTitle}>{createBlock.isPending ? 'Blocking...' : 'Block dates'}</button>
+      </form>
+      {formError && <p className="form-error" role="alert">{formError}</p>}
+      {loading ? <p className="blocked-dates-empty">Loading blocked dates...</p> : loadError ? <p className="form-error" role="alert">{loadError}</p> : blocks.length ? (
+        <ul className="blocked-dates-list" aria-label="Upcoming blocked dates">
+          {blocks.map((block) => <li key={block.id}>
+            <span><strong>{formatBlockRange(block)}</strong><small>{block.roomType ?? 'All room types'}{block.reason ? ` · ${block.reason}` : ''}</small></span>
+            <button className="icon-button" type="button" aria-label={`Remove block ${formatBlockRange(block)} for ${block.roomType ?? 'all room types'}`} disabled={!canManage || removeBlock.isPending} title={disabledTitle} onClick={() => removeBlock.mutate(block.id)}><X size={16} /></button>
+          </li>)}
+        </ul>
+      ) : <p className="blocked-dates-empty">No upcoming blocked dates.</p>}
     </section>
   );
 }

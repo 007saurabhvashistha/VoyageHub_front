@@ -316,6 +316,22 @@ export function saveHotelInventory(inventory) {
   return request('/v1/marketplace/hotel/inventory', { method: 'PUT', body: JSON.stringify({ inventory }) }, true);
 }
 
+export function listHotelBlockedDates(from, to) {
+  const query = new URLSearchParams({ from, to });
+  return request(`/v1/marketplace/hotel/blocked-dates?${query}`);
+}
+
+export function createHotelBlockedDate({ startDate, endDate, roomType = null, reason = null }) {
+  return request('/v1/marketplace/hotel/blocked-dates', {
+    method: 'POST',
+    body: JSON.stringify({ start_date: startDate, end_date: endDate, room_type: roomType, reason }),
+  }, true);
+}
+
+export function deleteHotelBlockedDate(blockId) {
+  return request(`/v1/marketplace/hotel/blocked-dates/${encodeURIComponent(blockId)}`, { method: 'DELETE' }, true);
+}
+
 export function listNotifications() {
   return request('/v1/notifications');
 }
