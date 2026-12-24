@@ -919,3 +919,44 @@ h2 { margin-bottom: 0; font-size: 16px; font-weight: 700; line-height: 1.3; }
 .matrix-unknown { color: #A0A8B0; }
 /* Error boundary recovery actions */
 .error-boundary-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; }
+
+/* Responsive hardening: overflow guards for tablet and phone widths */
+img { max-width: 100%; }
+.modal { max-height: calc(100dvh - 40px); overflow-y: auto; }
+.page-heading, .section-heading, .table-toolbar, .account-actions, .seller-profile-form, .inline-form { flex-wrap: wrap; }
+
+@media (max-width: 980px) {
+  .offers-section { display: block; }
+  .auth-layout { grid-template-columns: minmax(0, 1fr); }
+  .auth-visual { min-height: 220px; }
+  .property-facts { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 720px) {
+  .stop-row { grid-template-columns: auto auto minmax(0, 1fr); }
+  .invite-link-box, .invite-link-box:has(> button + button), .admin-setting-form, .legal-contact dl div { grid-template-columns: minmax(0, 1fr); }
+  .document-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .inline-form { display: flex; }
+  .inline-form .form-input { min-width: 0; flex: 1 1 180px; }
+  .verification-documents li strong { min-width: 0; }
+  .account-actions { flex-direction: column; align-items: stretch; }
+  .account-delete-form { min-width: 0; width: 100%; }
+  .supplier-country-filter { width: 100%; flex: 1 1 100%; }
+  .offer-sort-control .form-select { width: 100%; }
+  .modal-backdrop { padding: 12px; }
+  .modal { padding: 18px 15px; }
+}
+
+@media (max-width: 680px) {
+  .primary-nav { max-width: none; overflow-x: auto; scrollbar-width: none; }
+  .primary-nav::-webkit-scrollbar { display: none; }
+  .nav-item { flex: 0 0 52px; }
+  .cookie-notice { bottom: 72px; flex-wrap: wrap; }
+  .page-subtitle { max-width: none; }
+}
+
+@media (max-width: 560px) {
+  .request-form-grid, .budget-grid { grid-template-columns: minmax(0, 1fr); }
+  .role-options { grid-template-columns: minmax(0, 1fr); }
+  .role-option { min-height: 0; }
+}

@@ -29,9 +29,9 @@ function CookieTable({ cookies }) {
   return (
     <section className="legal-contact" aria-label="Cookies in use">
       <h2>Cookies we set</h2>
-      <table className="role-table"><thead><tr><th>NAME</th><th>PURPOSE</th><th>CATEGORY</th><th>LIFETIME</th></tr></thead><tbody>
+      <div className="role-table-wrap"><table className="role-table"><thead><tr><th>NAME</th><th>PURPOSE</th><th>CATEGORY</th><th>LIFETIME</th></tr></thead><tbody>
         {cookies.map((cookie) => <tr key={cookie.name}><td><code>{cookie.name}</code></td><td>{cookie.purpose}</td><td>{cookie.category.replaceAll('_', ' ')}</td><td>{hours.format(cookie.lifetimeHours)} h</td></tr>)}
-      </tbody></table>
+      </tbody></table></div>
     </section>
   );
 }

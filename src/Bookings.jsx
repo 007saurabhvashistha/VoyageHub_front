@@ -350,10 +350,10 @@ function BookingChanges({ booking, reference, canManage, busy, onRun }) {
 function GuestList({ details, reference }) {
   return (
     <div className="guest-list">
-      <table className="request-table">
+      <div className="table-scroll"><table className="request-table">
         <thead><tr><th>GUEST</th><th>TYPE</th><th>NATIONALITY</th><th>ROOM</th></tr></thead>
         <tbody>{details.guests.map((item, index) => <tr key={index}><td><span className="table-primary">{item.fullName}</span>{item.lead && <small className="table-secondary">Lead guest</small>}</td><td>{labelFor(reference?.travellerTypes, item.travellerType)}{item.age != null ? `, ${item.age}` : ''}</td><td>{item.nationality ? (reference?.countries.find((country) => country.code === item.nationality)?.name ?? item.nationality) : '-'}</td><td>{item.roomNumber ?? '-'}</td></tr>)}</tbody>
-      </table>
+      </table></div>
       <dl className="request-preview-list">
         <div><dt>Arrival</dt><dd>{[details.arrival.date, details.arrival.time, details.arrival.details].filter(Boolean).join(' / ')}</dd></div>
         <div><dt>Departure</dt><dd>{[details.departure.date, details.departure.time, details.departure.details].filter(Boolean).join(' / ')}</dd></div>
