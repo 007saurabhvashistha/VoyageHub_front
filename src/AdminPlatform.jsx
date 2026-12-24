@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useLatestRequest } from './useLatestRequest.js';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import Markdown from 'react-markdown';
 import { DatabaseBackup, Eye, FileText, Hotel, MapPin, Plus, RefreshCw, Search, ShieldCheck, SlidersHorizontal, Star, Upload } from 'lucide-react';
 import { createAdminDestination, decideHotelProperty, decidePropertyOwnership, getAdminDestination, getDestinationLevels, getOperationsStatus, getPlatformSettings, importFeaturedDestinations, listAdminDestinations, listAdminLegalDocuments, listPendingHotelProperties, publishLegalDocument, saveDestinationLevels, updateAdminDestination, updatePlatformSetting } from './api.js';
@@ -106,10 +106,11 @@ export function AdminOperations() {
   );
 }
 
+const EMPTY_DESTINATION_LIST = { destinations: [], totals: null };
+
 export function AdminDestinations() {
   const { data: reference } = useReferenceData();
   const [query, setQuery] = useState('');
-  const [list, setList] = useState({ destinations: [], totals: null });
   const [form, setForm] = useState({ kind: 'city', name: '', countryCode: '', parent: [], aliases: '' });
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -117,23 +118,32 @@ export function AdminDestinations() {
   const [featuredOnly, setFeaturedOnly] = useState(false);
   const [parentsEditor, setParentsEditor] = useState(null);
 
-  const beginSearch = useLatestRequest();
+  const [search, setSearch] = useState({ q: '', featured: false });
+  const queryClient = useQueryClient();
 
-  async function refresh(search = query) {
-    const isCurrent = beginSearch();
-    try {
-      const next = await listAdminDestinations({ q: search.trim(), featured: featuredOnly });
-      if (isCurrent()) setList(next);
-    } catch (requestError) {
-      if (isCurrent()) setError(requestError.message);
-    }
-  }
+  // Debounce typing: the list query only follows the search box after 250 ms of quiet.
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setSearch({ q: query.trim(), featured: featuredOnly }), 250);
+    return () => window.clearTimeout(timeout);
+  }, [query, featuredOnly]);
+
+  // Keyed by search inputs, so a slow response for an older search never replaces a newer one.
+  const destinationsQuery = useQuery({
+    queryKey: ['admin', 'destinations', search.q, search.featured],
+    queryFn: () => listAdminDestinations(search),
+    staleTime: 0,
+    placeholderData: keepPreviousData,
+  });
+  const list = destinationsQuery.data ?? EMPTY_DESTINATION_LIST;
+  const { error: listError, errorUpdatedAt: listErrorUpdatedAt } = destinationsQuery;
 
   useEffect(() => {
-    const timeout = window.setTimeout(() => refresh(query), 250);
-    return () => window.clearTimeout(timeout);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally runs only when the listed inputs change
-  }, [query, featuredOnly]);
+    if (listError) setError(listError.message);
+  }, [listError, listErrorUpdatedAt]);
+
+  function refresh() {
+    return queryClient.invalidateQueries({ queryKey: ['admin', 'destinations'] });
+  }
 
   async function create(event) {
     event.preventDefault();

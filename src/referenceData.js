@@ -1,26 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { getReferenceData } from './api.js';
+import { queryClient } from './queryClient.js';
 
-let pending = null;
+/** Reference data rarely changes: fetch once per session and keep it. A failed load is retried on next use. */
+export const referenceDataQuery = {
+  queryKey: ['referenceData'],
+  queryFn: () => getReferenceData(),
+  staleTime: Infinity,
+  gcTime: Infinity,
+};
 
 export function loadReferenceData() {
-  pending ??= getReferenceData().catch((error) => {
-    pending = null;
-    throw error;
-  });
-  return pending;
+  return queryClient.fetchQuery(referenceDataQuery);
 }
 
 export function useReferenceData() {
-  const [state, setState] = useState({ data: null, error: '' });
-  useEffect(() => {
-    let active = true;
-    loadReferenceData()
-      .then((data) => active && setState({ data, error: '' }))
-      .catch((error) => active && setState({ data: null, error: error.message }));
-    return () => { active = false; };
-  }, []);
-  return state;
+  const { data, error } = useQuery(referenceDataQuery);
+  return { data: data ?? null, error: error?.message ?? '' };
 }
 
 export function labelFor(options, value) {

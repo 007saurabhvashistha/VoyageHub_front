@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   checkApiHealth,
   getSellerProfile,
@@ -9,7 +10,6 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from './api.js';
-import { useLatestRequest } from './useLatestRequest.js';
 
 const TOAST_MS = 3200;
 const HEALTH_PROBE_MS = 60000;
@@ -46,96 +46,131 @@ export function useToast() {
   return [toast, setToast];
 }
 
+const NOTIFICATIONS_KEY = ['notifications'];
+const NO_ITEMS = [];
+
+/** Keeps the latest value in a ref so effects can call fresh callbacks without re-running. */
+function useLatest(value) {
+  const ref = useRef(value);
+  useEffect(() => { ref.current = value; });
+  return ref;
+}
+
 /** Notification popover state: loads the list when opened and keeps the unread count in step. */
 export function useNotifications(onError) {
+  const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const onErrorRef = useLatest(onError);
 
-  async function toggle() {
-    const shouldOpen = !open;
-    setOpen(shouldOpen);
-    if (!shouldOpen) return;
-    setLoading(true);
-    try {
+  const query = useQuery({
+    queryKey: NOTIFICATIONS_KEY,
+    queryFn: async () => {
       const result = await listNotifications();
-      setItems(result.notifications);
+      // Only a fetched list resets the count; local read/readAll updates adjust it themselves.
       setUnreadCount(result.unreadCount);
-    } catch (error) {
-      onError(error.message);
-    } finally {
-      setLoading(false);
-    }
+      return result;
+    },
+    enabled: open,
+    staleTime: 0,
+  });
+  const { error, errorUpdatedAt } = query;
+
+  useEffect(() => {
+    if (error) onErrorRef.current(error.message);
+  }, [error, errorUpdatedAt, onErrorRef]);
+
+  function toggle() {
+    setOpen((current) => !current);
+  }
+
+  function updateItems(update) {
+    queryClient.setQueryData(NOTIFICATIONS_KEY, (current) => current && { ...current, notifications: current.notifications.map(update) });
   }
 
   async function read(notification) {
     try {
       await markNotificationRead(notification.id);
-      setItems((current) => current.map((item) => item.id === notification.id ? { ...item, readAt: new Date().toISOString() } : item));
+      updateItems((item) => item.id === notification.id ? { ...item, readAt: new Date().toISOString() } : item);
       setUnreadCount((current) => Math.max(0, current - 1));
-    } catch (error) {
-      onError(error.message);
+    } catch (requestError) {
+      onError(requestError.message);
     }
   }
 
   async function readAll() {
     try {
       await markAllNotificationsRead();
-      setItems((current) => current.map((item) => ({ ...item, readAt: item.readAt ?? new Date().toISOString() })));
+      updateItems((item) => ({ ...item, readAt: item.readAt ?? new Date().toISOString() }));
       setUnreadCount(0);
-    } catch (error) {
-      onError(error.message);
+    } catch (requestError) {
+      onError(requestError.message);
     }
   }
 
-  return { open, setOpen, items, unreadCount, setUnreadCount, loading, toggle, read, readAll };
+  const items = query.data?.notifications ?? NO_ITEMS;
+  return { open, setOpen, items, unreadCount, setUnreadCount, loading: query.isFetching, toggle, read, readAll };
+}
+
+async function fetchMarketplace(role) {
+  const today = new Date().toISOString().slice(0, 10);
+  const windowEnd = new Date(Date.now() + INVENTORY_WINDOW_DAYS * 86400000).toISOString().slice(0, 10);
+  // Independent reads: load them in parallel rather than one after another.
+  const [requestResult, offerResult, profileResult, inventoryResult, notificationResult] = await Promise.all([
+    listMarketplaceRequests(),
+    ['agency', 'dmc', 'hotelier'].includes(role) ? listMarketplaceOffers() : { offers: [] },
+    role === 'dmc' || role === 'hotelier' ? getSellerProfile() : null,
+    role === 'hotelier' ? listHotelInventory(today, windowEnd) : { inventory: [] },
+    listNotifications(),
+  ]);
+  return {
+    requests: requestResult.requests,
+    offers: offerResult.offers,
+    sellerProfile: profileResult,
+    inventory: inventoryResult.inventory,
+    unreadCount: notificationResult.unreadCount,
+  };
 }
 
 /**
  * Requests, offers, seller profile and hotel inventory for the signed-in role.
- * Reloads when the role changes; a stale response from a previous role is dropped.
+ * Cached per role (query key ['marketplace', role]), so a slow response for a previous role
+ * can never overwrite the current role's data.
  */
 export function useMarketplaceData(role, { onError, onUnreadCount }) {
-  const [requests, setRequests] = useState([]);
-  const [offers, setOffers] = useState([]);
-  const [inventory, setInventory] = useState([]);
-  const [sellerProfile, setSellerProfile] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const beginSync = useLatestRequest();
-
-  async function sync() {
-    const isCurrent = beginSync();
-    setLoading(true);
-    onError('');
-    try {
-      const today = new Date().toISOString().slice(0, 10);
-      const windowEnd = new Date(Date.now() + INVENTORY_WINDOW_DAYS * 86400000).toISOString().slice(0, 10);
-      // Independent reads: load them in parallel rather than one after another.
-      const [requestResult, offerResult, profileResult, inventoryResult, notificationResult] = await Promise.all([
-        listMarketplaceRequests(),
-        ['agency', 'dmc', 'hotelier'].includes(role) ? listMarketplaceOffers() : { offers: [] },
-        role === 'dmc' || role === 'hotelier' ? getSellerProfile() : null,
-        role === 'hotelier' ? listHotelInventory(today, windowEnd) : { inventory: [] },
-        listNotifications(),
-      ]);
-      if (!isCurrent()) return;
-      setRequests(requestResult.requests);
-      setOffers(offerResult.offers);
-      setSellerProfile(profileResult);
-      setInventory(inventoryResult.inventory);
-      onUnreadCount(notificationResult.unreadCount);
-    } catch (error) {
-      if (isCurrent()) onError(error.message);
-    } finally {
-      if (isCurrent()) setLoading(false);
-    }
-  }
+  const callbacks = useLatest({ onError, onUnreadCount });
+  const query = useQuery({
+    queryKey: ['marketplace', role],
+    queryFn: () => fetchMarketplace(role),
+    // Always reload when (re)entering a role, as before.
+    staleTime: 0,
+  });
+  const { data, dataUpdatedAt, error, errorUpdatedAt, isFetching, isPending, refetch } = query;
 
   useEffect(() => {
-    sync();
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- reload only when the role changes
-  }, [role]);
+    if (isFetching) callbacks.current.onError('');
+  }, [isFetching, callbacks]);
 
-  return { requests, offers, inventory, sellerProfile, loading, sync };
+  useEffect(() => {
+    if (error) callbacks.current.onError(error.message);
+  }, [error, errorUpdatedAt, callbacks]);
+
+  useEffect(() => {
+    if (data) callbacks.current.onUnreadCount(data.unreadCount);
+  }, [data, dataUpdatedAt, callbacks]);
+
+  /** Reloads the current role's data; resolves once the reload settles (it never rejects). */
+  const sync = useCallback(() => {
+    callbacks.current.onError('');
+    return refetch();
+  }, [refetch, callbacks]);
+
+  return {
+    requests: data?.requests ?? NO_ITEMS,
+    offers: data?.offers ?? NO_ITEMS,
+    inventory: data?.inventory ?? NO_ITEMS,
+    sellerProfile: data?.sellerProfile ?? null,
+    loading: isPending || isFetching,
+    sync,
+  };
 }

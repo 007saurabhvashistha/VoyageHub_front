@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useLatestRequest } from './useLatestRequest.js';
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Flag, RefreshCw, ShieldCheck } from 'lucide-react';
 import { decideBookingDispute, getAdminDisputes } from './api.js';
 
@@ -7,39 +7,40 @@ const statuses = ['open', 'in_review', 'resolved', 'rejected', 'all'];
 
 export function AdminDisputes() {
   const [status, setStatus] = useState('open');
-  const [disputes, setDisputes] = useState([]);
   const [notes, setNotes] = useState({});
-  const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState('');
-  const [error, setError] = useState('');
+  const [actionError, setActionError] = useState('');
+  const queryClient = useQueryClient();
 
-  const beginRefresh = useLatestRequest();
+  // Keyed by status, so a slow response for a previous tab never replaces the current one.
+  const disputesQuery = useQuery({
+    queryKey: ['admin', 'disputes', status],
+    queryFn: () => getAdminDisputes(status),
+    staleTime: 0,
+  });
+  const disputes = disputesQuery.data?.disputes ?? [];
+  const loading = disputesQuery.isFetching;
+  const error = actionError || (!loading && disputesQuery.error?.message) || '';
 
-  async function refresh() {
-    const isCurrent = beginRefresh();
-    setLoading(true);
-    setError('');
-    try {
-      const { disputes: next } = await getAdminDisputes(status);
-      if (isCurrent()) setDisputes(next);
-    } catch (requestError) {
-      if (isCurrent()) setError(requestError.message);
-    } finally {
-      if (isCurrent()) setLoading(false);
-    }
+  function refresh() {
+    setActionError('');
+    return disputesQuery.refetch();
   }
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally runs only when the listed inputs change
-  useEffect(() => { refresh(); }, [status]);
+  function changeStatus(nextStatus) {
+    setActionError('');
+    setStatus(nextStatus);
+  }
 
   async function decide(dispute, nextStatus) {
     setBusyId(dispute.id);
-    setError('');
+    setActionError('');
     try {
       await decideBookingDispute(dispute.id, nextStatus, notes[dispute.id] ?? '');
-      await refresh();
+      // A decision moves the case between status tabs, so refresh every cached tab.
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'disputes'] });
     } catch (requestError) {
-      setError(requestError.message);
+      setActionError(requestError.message);
     } finally {
       setBusyId('');
     }
@@ -49,7 +50,7 @@ export function AdminDisputes() {
     <>
       <div className="page-heading admin-heading outbox-heading"><div><p className="eyebrow">TRUST AND SAFETY</p><h2>Booking disputes</h2><p className="page-subtitle">Review evidence and record each decision in the case timeline.</p></div><button className="secondary-button" onClick={refresh} disabled={loading}><RefreshCw size={15} />Refresh</button></div>
       <section className="surface-section admin-queue admin-disputes">
-        <label className="field-label">Case status<select className="form-select" value={status} onChange={(event) => setStatus(event.target.value)}>{statuses.map((item) => <option key={item} value={item}>{item.replace('_', ' ')}</option>)}</select></label>
+        <label className="field-label">Case status<select className="form-select" value={status} onChange={(event) => changeStatus(event.target.value)}>{statuses.map((item) => <option key={item} value={item}>{item.replace('_', ' ')}</option>)}</select></label>
         {error && <div className="auth-error" role="alert">{error}</div>}
         {loading ? <div className="empty-state">Loading disputes...</div> : disputes.length ? disputes.map((dispute) => (
           <article className="dispute-admin-entry" key={dispute.id}>

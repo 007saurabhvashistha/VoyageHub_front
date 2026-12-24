@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useLatestRequest } from './useLatestRequest.js';
+import { useState } from 'react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Award, BedDouble, Clock3, RefreshCw, Star, TrendingDown, Trophy } from 'lucide-react';
 import { getAgencyReport, getHotelierPerformance, getSellerPerformance } from './api.js';
 import { formatMinor } from './money.js';
@@ -16,46 +16,47 @@ function Metric({ label, value, detail, icon: Icon }) {
   </div>;
 }
 
+const EMPTY_RANGE = { from: '', to: '' };
+
+function loadReport(role, range) {
+  if (role === 'agency') return getAgencyReport(range);
+  if (role === 'hotelier') return getHotelierPerformance(range);
+  return getSellerPerformance(range);
+}
+
 export function ReportsWorkspace({ role }) {
-  const [range, setRange] = useState({ from: '', to: '' });
-  const [metrics, setMetrics] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  // range is what the date inputs show; appliedRange is what the report was requested for.
+  const [range, setRange] = useState(EMPTY_RANGE);
+  const [appliedRange, setAppliedRange] = useState(EMPTY_RANGE);
+  const [rangeRole, setRangeRole] = useState(role);
   const isAgency = role === 'agency';
   const isHotelier = role === 'hotelier';
 
-  const beginRefresh = useLatestRequest();
-
-  async function refresh(nextRange = range) {
-    const isCurrent = beginRefresh();
-    setBusy(true);
-    setError('');
-    try {
-      const result = isAgency
-        ? await getAgencyReport(nextRange)
-        : isHotelier
-          ? await getHotelierPerformance(nextRange)
-          : await getSellerPerformance(nextRange);
-      if (!isCurrent()) return;
-      setMetrics(result.metrics);
-      setRange(nextRange);
-    } catch (requestError) {
-      if (isCurrent()) setError(requestError.message);
-    } finally {
-      if (isCurrent()) {
-        setLoading(false);
-        setBusy(false);
-      }
-    }
+  // A role switch starts again from the default (unbounded) range.
+  if (rangeRole !== role) {
+    setRangeRole(role);
+    setRange(EMPTY_RANGE);
+    setAppliedRange(EMPTY_RANGE);
   }
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally runs only when the listed inputs change
-  useEffect(() => { refresh({ from: '', to: '' }); }, [role]);
+  // Keyed by role and range, so a slow response for an earlier role or range never replaces the current one.
+  const reportQuery = useQuery({
+    queryKey: ['reports', role, appliedRange.from, appliedRange.to],
+    queryFn: () => loadReport(role, appliedRange),
+    staleTime: 0,
+    // Keep showing the previous range's figures while a new range loads, but never another role's.
+    placeholderData: (previous, previousQuery) => previousQuery?.queryKey[1] === role ? keepPreviousData(previous) : undefined,
+  });
+  const metrics = reportQuery.data?.metrics ?? null;
+  const loading = reportQuery.isPending;
+  const busy = reportQuery.isFetching;
+  const error = (!busy && reportQuery.error?.message) || '';
 
   function submit(event) {
     event.preventDefault();
-    refresh({ from: event.currentTarget.elements.from.value, to: event.currentTarget.elements.to.value });
+    const nextRange = { from: event.currentTarget.elements.from.value, to: event.currentTarget.elements.to.value };
+    if (nextRange.from === appliedRange.from && nextRange.to === appliedRange.to) reportQuery.refetch();
+    else setAppliedRange(nextRange);
   }
 
   const eyebrow = isAgency ? 'AGENCY REPORTS' : isHotelier ? 'HOTELIER PERFORMANCE' : 'SELLER PERFORMANCE';
@@ -70,7 +71,7 @@ export function ReportsWorkspace({ role }) {
       </form>
     </div>
     {error && <div className="auth-error" role="alert">{error}</div>}
-    {loading ? <div className="empty-state">Loading report...</div> : <>
+    {loading ? <div className="empty-state">Loading report...</div> : metrics && <>
       {isAgency ? <>
         <div className="report-metric-strip">
           <Metric label="Published requests" value={metricValue(metrics.requestsCount)} detail="In the selected period" icon={Award} />
