@@ -349,6 +349,19 @@ export function AdminHotelPropertyQueue() {
     }
   }
 
+  async function decide(property, decision) {
+    setBusy(property.id);
+    setError('');
+    try {
+      await decideHotelProperty(property.id, decision, reasons[property.id]?.trim() ?? '');
+      await refresh();
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setBusy('');
+    }
+  }
+
   const { data: reference } = useReferenceData();
 
   return (

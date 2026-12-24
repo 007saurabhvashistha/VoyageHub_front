@@ -20,6 +20,8 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      - run: npm run lint
+      - run: npm test
       - run: npm run build
       - name: Dependency audit (production)
         run: npm audit --omit=dev --audit-level=high
