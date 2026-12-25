@@ -119,6 +119,10 @@ export function disableMfa(code) {
   return request('/v1/auth/mfa/disable', { method: 'POST', body: JSON.stringify({ code }) }, true);
 }
 
+export function changePassword(currentPassword, newPassword) {
+  return request('/v1/auth/password', { method: 'POST', body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }) }, true);
+}
+
 export function getCurrentSession() {
   return request('/v1/auth/me');
 }

@@ -95,6 +95,7 @@ const IntegrationsPanel = lazy(() => import('./Integrations.jsx').then((module) 
 const BillingPanel = lazy(() => import('./Billing.jsx').then((module) => ({ default: module.BillingPanel })));
 const ReportsWorkspace = lazy(() => import('./Reports.jsx').then((module) => ({ default: module.ReportsWorkspace })));
 const SessionManagementPanel = lazy(() => import('./Sessions.jsx').then((module) => ({ default: module.SessionManagementPanel })));
+const ChangePasswordPanel = lazy(() => import('./ChangePassword.jsx').then((module) => ({ default: module.ChangePasswordPanel })));
 const VerificationDocuments = lazy(() => import('./SellerDocuments.jsx').then((module) => ({ default: module.VerificationDocuments })));
 const DmcOffers = lazy(() => import('./RoleWorkspaces.jsx').then((module) => ({ default: module.DmcOffers })));
 const DmcOverview = lazy(() => import('./RoleWorkspaces.jsx').then((module) => ({ default: module.DmcOverview })));
@@ -685,6 +686,7 @@ function Workspace({ role, account }) {
           {role === 'agency' && activePage === 'Suppliers' && <SupplierWorkspace />}
           {role === 'agency' && activePage === 'Verification' && <section className="surface-section full-section"><div className="section-heading request-list-heading"><div><p className="eyebrow">AGENCY VERIFICATION</p><h2>{details.organization}</h2></div></div><p className="modal-copy">Verified agencies show a badge on every request, so sellers know the buyer is a real business.</p><VerificationDocuments submittable /></section>}
           {activePage === 'Security' && <MfaSecurityPanel account={account} />}
+          {activePage === 'Security' && <ChangePasswordPanel />}
           {activePage === 'Security' && <SessionManagementPanel />}
           {activePage === 'Security' && <AccountPanel account={account} onDeleted={(result) => navigate('/login', { replace: true, state: { notice: `Account deletion scheduled for ${new Date(result.scheduledFor).toLocaleDateString()}. Sign in before then to cancel.` } })} />}
           {activePage === 'Team' && <TeamPanel account={account} />}

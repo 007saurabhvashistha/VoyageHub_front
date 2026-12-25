@@ -122,10 +122,10 @@ export function OfferComparison({ request, offers, onAward, onUndoAward, onShort
         ) : offers.length ? (
           <>
             <div className="comparison-toolbar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '8px 0 12px 0' }}>
-              <span style={{ fontSize: '12px', color: '#4B5563', fontWeight: 500 }}>
+              <span style={{ fontSize: '12px', color: 'var(--text-3)', fontWeight: 500 }}>
                 {sortedOffers.length} {sortedOffers.length === 1 ? 'offer' : 'offers'} received
               </span>
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#4B5563' }}>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--text-3)' }}>
                 <ArrowDownUp size={14} />
                 Sort:
                 <select
@@ -150,16 +150,16 @@ export function OfferComparison({ request, offers, onAward, onUndoAward, onShort
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                       <strong>{offer.sellerName}</strong>
                       {offer.sellerRatingAverage != null ? (
-                        <span className="seller-rating-pill" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', fontSize: '11px', color: '#D97706', fontWeight: 600, background: '#FEF3C7', padding: '1px 6px', borderRadius: '12px' }}>
+                        <span className="seller-rating-pill" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', fontSize: '11px', color: 'var(--tone-amber-fg)', fontWeight: 600, background: 'var(--tone-amber-bg)', padding: '1px 6px', borderRadius: '12px' }}>
                           <Star size={11} fill="#F59E0B" color="#F59E0B" />
                           {Number(offer.sellerRatingAverage).toFixed(1)} ({offer.sellerRatingCount ?? 0})
                         </span>
                       ) : (
-                        <span style={{ fontSize: '10px', color: '#9CA3AF' }}>No ratings yet</span>
+                        <span style={{ fontSize: '10px', color: 'var(--text-4)' }}>No ratings yet</span>
                       )}
                       <OrganizationReviewsLink organizationId={offer.sellerOrganizationId} organizationName={offer.sellerName} />
                       {(offer.sellerResponseTimeMinutes != null || offer.responseTimeMinutes != null) && (
-                        <span className="seller-response-pill" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', fontSize: '10px', color: '#4B5563', background: '#F3F4F6', padding: '1px 6px', borderRadius: '12px' }}>
+                        <span className="seller-response-pill" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', fontSize: '10px', color: 'var(--text-3)', background: 'var(--surface-3)', padding: '1px 6px', borderRadius: '12px' }}>
                           <Clock3 size={11} />
                           ~{offer.sellerResponseTimeMinutes ?? offer.responseTimeMinutes}m reply
                         </span>

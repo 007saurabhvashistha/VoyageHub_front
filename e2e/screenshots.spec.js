@@ -13,6 +13,14 @@ const PASSWORD = process.env.DEMO_PASSWORD ?? 'Demo@12345';
 const OUT = resolve(process.cwd(), 'design-screenshots');
 const VIEWPORTS = { desktop: { width: 1440, height: 900 }, phone: { width: 375, height: 812 } };
 let adminSecret = '';
+let lastTotpWindow = 0;
+
+// The API rejects a code reused within its 30-second window, so wait for a fresh one.
+async function freshTotp(secret) {
+  while (Math.floor(Date.now() / 30000) === lastTotpWindow) await new Promise((done) => setTimeout(done, 1000));
+  lastTotpWindow = Math.floor(Date.now() / 30000);
+  return totp(secret);
+}
 
 function totp(secret) {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -33,6 +41,8 @@ async function open(browser, theme, viewport) {
 }
 
 async function shot(page, name) {
+  await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
+  await expect(page.locator('.skeleton')).toHaveCount(0, { timeout: 20000 });
   await page.waitForTimeout(450);
   await page.screenshot({ path: resolve(OUT, `${name}.png`), fullPage: false });
 }
@@ -99,12 +109,12 @@ for (const theme of ['light', 'dark']) {
       if (page.url().includes('mfa-setup')) {
         await page.getByRole('button', { name: /Set up authenticator/ }).click();
         adminSecret = (await page.locator('.mfa-secret').innerText()).trim();
-        await page.getByLabel('Six-digit authenticator code').fill(totp(adminSecret));
+        await page.getByLabel('Six-digit authenticator code').fill(await freshTotp(adminSecret));
         await page.getByRole('button', { name: /Confirm and enable MFA/ }).click();
         await expect(page.locator('.mfa-recovery-codes')).toBeVisible();
         await page.goto('/workspace/admin/verification');
       } else if (page.url().includes('mfa-challenge')) {
-        await page.locator('.auth-input input').first().fill(totp(adminSecret));
+        await page.locator('.auth-input input').first().fill(await freshTotp(adminSecret));
         await page.getByRole('button', { name: /Verify and continue/ }).click();
       }
       await expect(page).toHaveURL(/workspace\/admin/);
