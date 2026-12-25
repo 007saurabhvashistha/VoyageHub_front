@@ -17,6 +17,7 @@ import {
   CalendarDays,
   Check,
   ClipboardCheck,
+  CreditCard,
   ChevronDown,
   ChevronRight,
   Building2,
@@ -87,7 +88,9 @@ const LegalPage = lazy(() => import('./LegalPage.jsx'));
 const AlertPreferencesPanel = lazy(() => import('./SellerSettings.jsx').then((module) => ({ default: module.AlertPreferencesPanel })));
 const BookingsWorkspace = lazy(() => import('./Bookings.jsx').then((module) => ({ default: module.BookingsWorkspace })));
 const NotificationSettings = lazy(() => import('./NotificationSettings.jsx').then((module) => ({ default: module.NotificationSettings })));
+const DisplayCurrencySettings = lazy(() => import('./DisplayCurrencySettings.jsx').then((module) => ({ default: module.DisplayCurrencySettings })));
 const IntegrationsPanel = lazy(() => import('./Integrations.jsx').then((module) => ({ default: module.IntegrationsPanel })));
+const BillingPanel = lazy(() => import('./Billing.jsx').then((module) => ({ default: module.BillingPanel })));
 const ReportsWorkspace = lazy(() => import('./Reports.jsx').then((module) => ({ default: module.ReportsWorkspace })));
 const SessionManagementPanel = lazy(() => import('./Sessions.jsx').then((module) => ({ default: module.SessionManagementPanel })));
 const VerificationDocuments = lazy(() => import('./SellerDocuments.jsx').then((module) => ({ default: module.VerificationDocuments })));
@@ -268,6 +271,7 @@ const workspaceNavigation = {
     { label: 'Verification', icon: BadgeCheck },
     { label: 'Team', icon: UserCog },
     { label: 'Integrations', icon: Webhook, capability: 'integration.manage' },
+    { label: 'Billing', icon: CreditCard, capability: 'team.manage', billing: true },
     { label: 'Security', icon: ShieldCheck },
     { label: 'Notifications', icon: Bell },
   ],
@@ -281,6 +285,7 @@ const workspaceNavigation = {
     { label: 'Lead alerts', icon: Bell },
     { label: 'Team', icon: UserCog },
     { label: 'Integrations', icon: Webhook, capability: 'integration.manage' },
+    { label: 'Billing', icon: CreditCard, capability: 'team.manage', billing: true },
     { label: 'Security', icon: ShieldCheck },
     { label: 'Notifications', icon: Bell },
   ],
@@ -294,6 +299,7 @@ const workspaceNavigation = {
     { label: 'Availability', icon: CalendarDays },
     { label: 'Team', icon: UserCog },
     { label: 'Integrations', icon: Webhook, capability: 'integration.manage' },
+    { label: 'Billing', icon: CreditCard, capability: 'team.manage', billing: true },
     { label: 'Security', icon: ShieldCheck },
     { label: 'Notifications', icon: Bell },
   ],
@@ -307,11 +313,14 @@ function Workspace({ role, account }) {
     name: account.user.fullName,
     initials: account.user.fullName.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase(),
   };
-  const navigation = workspaceNavigation[role].filter((item) => !item.capability || account.capabilities?.includes(item.capability));
-  const canWriteRequests = account.capabilities?.includes('request.write');
   const { data: reference } = useReferenceData();
+  // Billing appears for owners and managers only while a monetization switch is on.
+  const billingOn = Boolean(reference?.monetization && (reference.monetization.subscriptions || reference.monetization.credits || reference.monetization.featuredListings));
+  const navigation = workspaceNavigation[role].filter((item) => (!item.capability || account.capabilities?.includes(item.capability)) && (!item.billing || billingOn));
+  const canWriteRequests = account.capabilities?.includes('request.write');
   const todayLabel = new Intl.DateTimeFormat('en', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }).format(new Date()).toUpperCase();
-  const [activePage, setActivePage] = useState('Overview');
+  // Returning from Stripe Checkout or the billing portal opens Billing.
+  const [activePage, setActivePage] = useState(() => (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('billing') ? 'Billing' : 'Overview'));
   const [marketplaceError, setMarketplaceError] = useState('');
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -614,7 +623,7 @@ function Workspace({ role, account }) {
               <h1>{activePage === 'Overview' ? `Good morning, ${details.name.split(' ')[0]}` : activePage}</h1>
               <p className="page-subtitle">{activePage === 'Overview' ? overviewSubtitle(role) : pageSubtitle(activePage, role)}</p>
             </div>
-            {!['Security', 'Team', 'Integrations'].includes(activePage) && (role !== 'agency' || canWriteRequests) && <div className="page-heading-actions">
+            {!['Security', 'Team', 'Integrations', 'Billing'].includes(activePage) && (role !== 'agency' || canWriteRequests) && <div className="page-heading-actions">
               {role === 'agency' && <button className="secondary-button" onClick={() => setImportOpen(true)}><Upload size={15} />Import from CRM</button>}
               <button className="primary-button" onClick={() => role === 'agency' ? setCreateOpen(true) : setActivePage(details.action)}>
                 {role === 'agency' ? <Plus size={17} /> : <ArrowUpRight size={16} />}{details.action}
@@ -648,8 +657,10 @@ function Workspace({ role, account }) {
           {activePage === 'Security' && <AccountPanel account={account} onDeleted={(result) => navigate('/login', { replace: true, state: { notice: `Account deletion scheduled for ${new Date(result.scheduledFor).toLocaleDateString()}. Sign in before then to cancel.` } })} />}
           {activePage === 'Team' && <TeamPanel account={account} />}
           {activePage === 'Integrations' && <IntegrationsPanel />}
+          {activePage === 'Billing' && billingOn && <BillingPanel />}
           {activePage === 'Bookings' && <BookingsWorkspace />}
           {activePage === 'Notifications' && <NotificationSettings />}
+          {activePage === 'Notifications' && <DisplayCurrencySettings />}
           {role === 'dmc' && activePage === 'Overview' && <DmcOverview requests={requests} offers={offers} sellerProfile={sellerProfile} loading={dataLoading} onOpenRequests={() => setActivePage('Matching requests')} onOpenOffers={() => setActivePage('My offers')} onRespond={setResponseTarget} />}
           {role === 'dmc' && activePage === 'Matching requests' && <DmcRequestWorkspace requests={requests} sellerProfile={sellerProfile} loading={dataLoading} onRespond={setResponseTarget} onReconfirm={reconfirmOffer} onAnswerNegotiation={answerNegotiation} onRevise={(request) => setResponseTarget({ ...request, reviseOfferId: request.myOfferId })} onReport={(request) => setReportTarget({ type: 'request', id: request.id, label: `request ${request.requestCode}` })} onMessage={(request) => setMessageThread({ requestId: request.id, requestCode: request.requestCode, peerName: request.agencyName })} />}
           {role === 'dmc' && activePage === 'My offers' && <DmcOffers offers={offers} loading={dataLoading} />}

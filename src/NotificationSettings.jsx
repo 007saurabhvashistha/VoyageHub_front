@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Bell, Check, Save } from 'lucide-react';
 import { getNotificationPreferences, saveNotificationPreferences } from './api.js';
+import { WhatsAppSettings } from './WhatsAppSettings.jsx';
 
 const defaults = { inAppEnabled: true, emailEnabled: true, emailFrequency: 'instant' };
 
@@ -41,6 +42,7 @@ export function NotificationSettings() {
   if (loading) return <section className="surface-section full-section"><div className="empty-state">Loading notification preferences...</div></section>;
 
   return (
+    <>
     <section className="surface-section full-section notification-settings">
       <div className="section-heading request-list-heading"><div><p className="eyebrow">YOUR ACCOUNT</p><h2><Bell size={19} />Notification preferences</h2></div></div>
       <form className="request-form" onSubmit={save}>
@@ -51,5 +53,7 @@ export function NotificationSettings() {
         <div className="modal-actions"><button className="primary-button" disabled={saving}><Save size={15} />{saving ? 'Saving...' : 'Save preferences'}</button>{saved && <span className="privacy-note"><Check size={15} />Saved</span>}</div>
       </form>
     </section>
+    <WhatsAppSettings />
+    </>
   );
 }

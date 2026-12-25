@@ -4,11 +4,13 @@ import { addDays, addHours, differenceInCalendarDays, format, parseISO } from 'd
 import { AttachmentList, OfferDetails } from './OfferForm.jsx';
 import { useCan } from './capabilities.js';
 import { formatMinor, toMinorUnits } from './money.js';
+import { OfferPrice, Price } from './useDisplayCurrency.jsx';
 import { labelFor, useReferenceData } from './referenceData.js';
 import { DestinationPicker } from './DestinationPicker.jsx';
 import { LeadBadges, StopsEditor } from './LeadDestinations.jsx';
 import { OfferInclusionMatrix, SellerResponsePanel } from './RequestResponses.jsx';
 import { getRequestMessages, sendRequestMessage, sendMessageAttachment } from './api.js';
+import { OrganizationReviewsLink } from './WrittenReviews.jsx';
 
 export function OfferComparison({ request, offers, onAward, onUndoAward, onShortlist, onNegotiate, onWithdrawNegotiation, onChangeTrip, onRepost, onMessage, onReport, onClose }) {
   const { data: reference } = useReferenceData();
@@ -154,6 +156,7 @@ export function OfferComparison({ request, offers, onAward, onUndoAward, onShort
                       ) : (
                         <span style={{ fontSize: '10px', color: '#9CA3AF' }}>No ratings yet</span>
                       )}
+                      <OrganizationReviewsLink organizationId={offer.sellerOrganizationId} organizationName={offer.sellerName} />
                       {(offer.sellerResponseTimeMinutes != null || offer.responseTimeMinutes != null) && (
                         <span className="seller-response-pill" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', fontSize: '10px', color: '#4B5563', background: '#F3F4F6', padding: '1px 6px', borderRadius: '12px' }}>
                           <Clock3 size={11} />
@@ -179,9 +182,9 @@ export function OfferComparison({ request, offers, onAward, onUndoAward, onShort
                   </div>
                   <div className="comparison-price-block">
                     {offer.optionLabel && <small>{offer.optionLabel}</small>}
-                    <strong className="comparison-price">{formatOfferPrice(offer)}</strong>
-                    {offer.kind === 'hotel_room' && offer.estimatedTotalMinor != null && <small>Est. stay {formatMinor(offer.estimatedTotalMinor, offer.currency)}</small>}
-                    {offer.perTravellerMinor != null && <small>{formatMinor(offer.perTravellerMinor, offer.currency)} per traveller ({offer.travellers})</small>}
+                    <strong className="comparison-price"><OfferPrice offer={offer} /></strong>
+                    {offer.kind === 'hotel_room' && offer.estimatedTotalMinor != null && <small>Est. stay <Price amountMinor={offer.estimatedTotalMinor} currency={offer.currency} /></small>}
+                    {offer.perTravellerMinor != null && <small><Price amountMinor={offer.perTravellerMinor} currency={offer.currency} /> per traveller ({offer.travellers})</small>}
                   </div>
                   <div className="comparison-actions">
                     {offer.needsReconfirmation && <span className="status-pill draft" title="The seller has not yet confirmed this price for the updated trip."><i />Awaiting re-confirmation</span>}

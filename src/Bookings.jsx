@@ -23,6 +23,8 @@ import {
 import { useCan } from './capabilities.js';
 import { labelFor, useReferenceData } from './referenceData.js';
 import { documentStateClass, formatBytes } from './SellerDocuments.jsx';
+import { OfferPrice } from './useDisplayCurrency.jsx';
+import { BookingWrittenReview } from './WrittenReviews.jsx';
 
 const statusPill = { awarded: 'draft', confirmation_pending: 'awarded', booked: 'open', cancelled: 'cancelled' };
 
@@ -163,6 +165,7 @@ function BookingDetailModal({ bookingId, onClose, onChanged }) {
               <div><dt>Travel</dt><dd>{travelText(booking)}</dd></div>
               <div><dt>Travellers</dt><dd>{guestSummary(booking)}{booking.roomingRequired ? ` / ${booking.roomCount} room(s), ${booking.offer.roomType}` : ''}</dd></div>
               {booking.roomingRequired && <div><dt>Room hold</dt><dd>{booking.roomHold ? `${labelFor(reference?.hotelRoomHoldStatuses, booking.roomHold.status)}${booking.roomHold.expiresAt ? ` / expires ${new Date(booking.roomHold.expiresAt).toLocaleString()}` : ''}` : 'No date-specific inventory was configured for this hotel.'}</dd></div>}
+              {(booking.offer.totalMinor != null || booking.offer.ratePerNightMinor != null) && <div><dt>Booking total</dt><dd><OfferPrice offer={booking.offer} /></dd></div>}
               {booking.offer.optionLabel && <div><dt>Awarded option</dt><dd>{booking.offer.optionLabel}{booking.offer.hotelCategory ? ` / ${labelFor(reference?.hotelCategories, booking.offer.hotelCategory)}` : ''}</dd></div>}
               <div><dt>Booking reference</dt><dd>{booking.sellerConfirmationNumber ? `${booking.sellerConfirmationNumber}${booking.sellerConfirmationNote ? ` (${booking.sellerConfirmationNote})` : ''}` : 'Not confirmed by the seller yet'}</dd></div>
               <div><dt>Guest details</dt><dd>{guestDetailsState(booking)}{guest && !guest.purgedAt ? ` / deleted on ${guest.deletionDueOn}` : ''}</dd></div>
@@ -258,6 +261,7 @@ function AfterTripFeedback({ booking }) {
         <label className="field-label">Rate this booking<select className="form-select" value={rating || reference?.bookingRatingScale.maximum || ''} onChange={(event) => setRating(event.target.value)}>{reference?.bookingRatingScale && Array.from({ length: reference.bookingRatingScale.maximum - reference.bookingRatingScale.minimum + 1 }, (_, index) => reference.bookingRatingScale.maximum - index).map((value) => <option key={value} value={value}>{value} / {reference.bookingRatingScale.maximum}</option>)}</select></label>
         <div className="modal-actions"><button className="primary-button" disabled={busy || !reference?.bookingRatingScale}>Submit rating</button></div>
       </form> : !trust.eligible && <p className="privacy-note">Ratings and problem reports open after the confirmed trip ends ({trust.tripEndDate}).</p>}
+      {trust.eligible && <BookingWrittenReview booking={booking} key={trust.ownReview ? 'rated' : 'unrated'} />}
       {dispute ? <>
         <div className="booking-change-heading"><strong>{dispute.category}: {dispute.summary}</strong><span className={`status-pill ${dispute.status === 'resolved' ? 'open' : dispute.status === 'rejected' ? 'cancelled' : 'draft'}`}><i />{dispute.status.replace('_', ' ')}</span></div>
         <ol className="booking-change-list">{dispute.timeline.map((event) => <li key={event.id}><strong>{event.type.replaceAll('_', ' ')}</strong><p>{event.message}</p><time>{new Date(event.createdAt).toLocaleString()}</time></li>)}</ol>

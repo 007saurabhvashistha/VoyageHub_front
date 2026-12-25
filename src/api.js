@@ -352,6 +352,38 @@ export function saveNotificationPreferences(preferences) {
   return request('/v1/notifications/preferences', { method: 'PUT', body: JSON.stringify(preferences) }, true);
 }
 
+export function getWhatsAppSettings() {
+  return request('/v1/whatsapp');
+}
+
+export function startWhatsAppVerification(phone) {
+  return request('/v1/whatsapp/contact', { method: 'POST', body: JSON.stringify({ phone, consent: true }) }, true);
+}
+
+export function confirmWhatsAppVerification(code) {
+  return request('/v1/whatsapp/verify', { method: 'POST', body: JSON.stringify({ code }) }, true);
+}
+
+export function optOutOfWhatsApp() {
+  return request('/v1/whatsapp/opt-out', { method: 'POST', body: JSON.stringify({}) }, true);
+}
+
+export function saveWhatsAppAlertTypes(eventTypes) {
+  return request('/v1/whatsapp/alerts', { method: 'PUT', body: JSON.stringify({ event_types: eventTypes }) }, true);
+}
+
+export function getDisplayPreferences() {
+  return request('/v1/preferences/display');
+}
+
+export function saveDisplayPreferences(preferences) {
+  return request('/v1/preferences/display', { method: 'PUT', body: JSON.stringify(preferences) }, true);
+}
+
+export function getExchangeRates(quoteCurrency) {
+  return request(`/v1/preferences/exchange-rates?quote=${encodeURIComponent(quoteCurrency)}`);
+}
+
 export function getAdminDisputes(status = 'open') {
   return request(`/v1/admin/disputes?status=${encodeURIComponent(status)}`);
 }
@@ -704,6 +736,34 @@ export function rateBookingParty(awardId, rating) {
   return request(`/v1/trust/bookings/${awardId}/reviews`, { method: 'POST', body: JSON.stringify({ rating }) }, true);
 }
 
+export function getBookingWrittenReview(awardId) {
+  return request(`/v1/trust/bookings/${awardId}/written-review`);
+}
+
+export function saveBookingWrittenReview(awardId, comment) {
+  return request(`/v1/trust/bookings/${awardId}/written-review`, { method: 'PUT', body: JSON.stringify({ comment }) }, true);
+}
+
+export function replyToBookingWrittenReview(awardId, reply) {
+  return request(`/v1/trust/bookings/${awardId}/written-review/reply`, { method: 'PUT', body: JSON.stringify({ reply }) }, true);
+}
+
+export function getOrganizationWrittenReviews(organizationId) {
+  return request(`/v1/trust/organizations/${organizationId}/reviews`);
+}
+
+export function getRequestAgencyWrittenReviews(requestId) {
+  return request(`/v1/trust/requests/${requestId}/agency-reviews`);
+}
+
+export function getAdminWrittenReviews(status = 'pending') {
+  return request(`/v1/admin/written-reviews?${new URLSearchParams({ status })}`);
+}
+
+export function decideWrittenReview(reviewId, target, decision, note) {
+  return request(`/v1/admin/written-reviews/${reviewId}/decision`, { method: 'POST', body: JSON.stringify({ target, decision, note }) }, true);
+}
+
 export function openBookingDispute(awardId, dispute) {
   return request(`/v1/trust/bookings/${awardId}/disputes`, { method: 'POST', body: JSON.stringify(dispute) }, true);
 }
@@ -857,4 +917,119 @@ export async function checkApiHealth() {
   } catch {
     return false;
   }
+}
+
+// Billing (shown only while a monetization switch is on). Amounts are never sent: the server prices everything.
+export function getBillingStatus() {
+  return request('/v1/billing/status');
+}
+
+export function getBillingOverview() {
+  return request('/v1/billing/overview');
+}
+
+export function saveBillingProfile(profile) {
+  return request('/v1/billing/profile', { method: 'PUT', body: JSON.stringify(profile) }, true);
+}
+
+export function startBillingCheckout(kind, code) {
+  return request('/v1/billing/checkout', { method: 'POST', body: JSON.stringify({ kind, code }) }, true);
+}
+
+export function verifyRazorpayPayment(result) {
+  return request('/v1/billing/razorpay/verify', { method: 'POST', body: JSON.stringify(result) }, true);
+}
+
+export function confirmStripeCheckout(reference) {
+  return request('/v1/billing/stripe/confirm', { method: 'POST', body: JSON.stringify({ reference }) }, true);
+}
+
+export function startSubscription(planCode) {
+  return request('/v1/billing/subscription', { method: 'POST', body: JSON.stringify({ planCode }) }, true);
+}
+
+export function verifyRazorpaySubscription(result) {
+  return request('/v1/billing/subscription/razorpay/verify', { method: 'POST', body: JSON.stringify(result) }, true);
+}
+
+export function cancelSubscription(atPeriodEnd = true) {
+  return request('/v1/billing/subscription/cancel', { method: 'POST', body: JSON.stringify({ atPeriodEnd }) }, true);
+}
+
+export function resumeSubscription() {
+  return request('/v1/billing/subscription/resume', { method: 'POST', body: JSON.stringify({}) }, true);
+}
+
+export function changeSubscriptionPlan(planCode) {
+  return request('/v1/billing/subscription/change', { method: 'POST', body: JSON.stringify({ planCode }) }, true);
+}
+
+export function openBillingPortal() {
+  return request('/v1/billing/portal', { method: 'POST', body: JSON.stringify({}) }, true);
+}
+
+export function listBillingPayments() {
+  return request('/v1/billing/payments');
+}
+
+export function listBillingInvoices() {
+  return request('/v1/billing/invoices');
+}
+
+export function getCreditLedger() {
+  return request('/v1/billing/credits/ledger');
+}
+
+export function billingInvoiceDocumentUrl(invoiceId, admin = false) {
+  return `${API_BASE}/v1/${admin ? 'admin/' : ''}billing/invoices/${encodeURIComponent(invoiceId)}/document`;
+}
+
+export function getAdminBillingCatalog() {
+  return request('/v1/admin/billing/plans');
+}
+
+export function getAdminBillingReadiness() {
+  return request('/v1/admin/billing/readiness');
+}
+
+export function createAdminPlan(plan) {
+  return request('/v1/admin/billing/plans', { method: 'POST', body: JSON.stringify(plan) }, true);
+}
+
+export function updateAdminPlan(planId, changes) {
+  return request(`/v1/admin/billing/plans/${planId}`, { method: 'PATCH', body: JSON.stringify(changes) }, true);
+}
+
+export function createAdminCatalogItem(item) {
+  return request('/v1/admin/billing/catalog', { method: 'POST', body: JSON.stringify(item) }, true);
+}
+
+export function updateAdminCatalogItem(itemId, changes) {
+  return request(`/v1/admin/billing/catalog/${itemId}`, { method: 'PATCH', body: JSON.stringify(changes) }, true);
+}
+
+export function adjustOrganizationCredits(organizationId, change) {
+  return request(`/v1/admin/billing/organizations/${organizationId}/credits`, { method: 'POST', body: JSON.stringify(change) }, true);
+}
+
+export function listAdminBillingPayments(filters = {}) {
+  const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value));
+  return request(`/v1/admin/billing/payments${query.size ? `?${query}` : ''}`);
+}
+
+export function refundBillingPayment(paymentId, refund) {
+  return request(`/v1/admin/billing/payments/${paymentId}/refund`, { method: 'POST', body: JSON.stringify(refund) }, true);
+}
+
+export function listAdminBillingInvoices() {
+  return request('/v1/admin/billing/invoices');
+}
+
+export function listBillingWebhookEvents(filters = {}) {
+  const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value));
+  return request(`/v1/admin/billing/webhook-events${query.size ? `?${query}` : ''}`);
+}
+
+export function replayBillingWebhookEvent(eventId) {
+  return request(`/v1/admin/billing/webhook-events/${eventId}/replay`, { method: 'POST', body: JSON.stringify({}) }, true);
 }

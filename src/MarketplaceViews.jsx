@@ -3,7 +3,7 @@ import { ArrowDownUp, ArrowUpRight, BadgeCheck, ChevronRight, Copy, Building2, C
 import { routeText } from './LeadDestinations.jsx';
 import { DeadlineCountdown } from './RequestResponses.jsx';
 import { listMarketplaceSuppliers, listPreferredSuppliers, setPreferredSupplier } from './api.js';
-import { formatOfferPrice } from './OfferComparison.jsx';
+import { OfferPrice } from './useDisplayCurrency.jsx';
 
 export function NotificationPopover({ notifications, unreadCount, loading, onClose, onRead, onReadAll }) {
   return (
@@ -20,6 +20,7 @@ export function NotificationPopover({ notifications, unreadCount, loading, onClo
 export function pageSubtitle(page, role) {
   if (page === 'Security') return 'Manage authenticator sign-in and recovery codes.';
   if (page === 'Integrations') return 'Send marketplace events to your CRM as signed webhooks.';
+  if (page === 'Billing') return 'Your plan, credits, featured listing, payments and GST invoices.';
   if (page === 'Reports') return 'Track response, awards and savings against your request budgets.';
   if (page === 'Performance') return role === 'hotelier'
     ? 'Track property win rate, average nightly rate won, response time and verified reviews.'
@@ -52,7 +53,7 @@ export function Overview({ requests, offers, loading, onOpenRequests, onOpenOffe
     seller: offer.sellerName,
     destination: offer.destination,
     request: offer.requestCode,
-    amount: formatOfferPrice(offer),
+    amount: <OfferPrice offer={offer} />,
     received: new Date(offer.createdAt).toLocaleDateString(),
     tag: offer.status,
     initials: (offer.sellerName ?? 'S').split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase(),
@@ -157,7 +158,7 @@ export function OfferWorkspace({ offers, onCompare }) {
           <div className="offer-list-row" key={offer.id}>
             <div className="seller-cell"><span className="seller-avatar blue">{offer.sellerName.split(/\s+/).map((part) => part[0]).slice(0, 2).join('')}</span><span><strong>{offer.sellerName}</strong><small><BadgeCheck size={13} />Verified seller</small></span></div>
             <div><strong>{offer.destination}</strong><small>{offer.requestCode}</small></div>
-            <div className="offer-price"><strong>{formatOfferPrice(offer)}</strong><small>{offer.kind === 'hotel_room' ? `${offer.roomType} / ${offer.mealPlan ?? 'meal plan flexible'}` : 'total package'}</small></div>
+            <div className="offer-price"><strong><OfferPrice offer={offer} /></strong><small>{offer.kind === 'hotel_room' ? `${offer.roomType} / ${offer.mealPlan ?? 'meal plan flexible'}` : 'total package'}</small></div>
             <span className="received-time">{new Date(offer.createdAt).toLocaleDateString()}</span>
             <span className="offer-highlight">{offer.status}</span>
             <button className="secondary-button review-button" onClick={() => onCompare(offer)}>Compare <ArrowUpRight size={14} /></button>

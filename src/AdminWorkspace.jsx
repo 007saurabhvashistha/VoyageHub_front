@@ -4,11 +4,13 @@ import { createDocumentDownloadUrl, decideAgencyVerification, decideSellerVerifi
 import { MfaSecurityPanel } from './MfaSecurity.jsx';
 import { AdminModeration } from './AdminModeration.jsx';
 import { AdminDisputes } from './AdminDisputes.jsx';
+import { AdminWrittenReviews } from './AdminWrittenReviews.jsx';
 import { AdminDestinationLevels, AdminDestinations, AdminFeaturedImport, AdminHotelPropertyQueue, AdminLegalDocuments, AdminOperations, AdminSettings } from './AdminPlatform.jsx';
 import { documentStateClass, formatBytes } from './SellerDocuments.jsx';
 import { labelFor, useReferenceData } from './referenceData.js';
 import { AdminMarketplaceDashboard } from './AdminMarketplaceDashboard.jsx';
 import { AdminAuditLog } from './AdminAuditLog.jsx';
+import { AdminBilling } from './AdminBilling.jsx';
 
 async function openSignedDocument(documentId) {
   // Open the tab synchronously so popup blockers allow it, then point it at the short-lived signed link.
@@ -223,7 +225,9 @@ function AdminWorkspace({ account }) {
         <AdminDisputes />
         <AdminHotelPropertyQueue />
         <AdminModeration />
+        <AdminWrittenReviews />
         <AdminSettings />
+        <AdminBilling />
         <AdminOperations />
         <AdminDestinations />
         <AdminDestinationLevels />

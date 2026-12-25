@@ -100,6 +100,10 @@ export function AdminOperations() {
           <article className="outbox-entry">
             <div className="outbox-entry-main"><strong>Webhooks</strong><span>{status.webhooks.activeEndpoints} active endpoints / {status.webhooks.queuedDeliveries} queued / {status.webhooks.deadLetterDeliveries} failed deliveries / {status.webhooks.failingEndpoints} endpoints disabled for failures</span></div>
           </article>
+          {status.whatsapp && <article className="outbox-entry">
+            <div className="outbox-entry-main"><strong>WhatsApp alerts ({status.whatsapp.provider === 'meta' ? 'Meta Cloud API' : status.whatsapp.provider === 'wasender' ? 'WasenderAPI, unofficial' : status.whatsapp.provider})</strong><span>{status.whatsapp.configError ? `Configuration error: ${status.whatsapp.configError}` : `${status.whatsapp.queue.queued} queued / ${status.whatsapp.queue.retrying} retrying / ${status.whatsapp.queue.deadLetter} failed after retries / ${status.whatsapp.queue.sentLast24h} sent and ${status.whatsapp.queue.failedLast24h} failed in 24h / ${status.whatsapp.contacts.verified} verified numbers${status.whatsapp.enabled && !status.whatsapp.statusWebhook ? ' / status webhook not configured' : ''}${status.whatsapp.lastError ? ` / last error ${status.whatsapp.lastError.code} at ${new Date(status.whatsapp.lastError.at).toLocaleString()}` : ''}`}</span></div>
+            <div className="outbox-entry-state"><span className={`status-pill ${status.whatsapp.enabled && !status.whatsapp.configError ? 'open' : 'cancelled'}`}><i />{status.whatsapp.configError ? 'Misconfigured' : status.whatsapp.enabled ? 'Enabled' : 'Disabled'}</span></div>
+          </article>}
         </> : <div className="empty-state">Loading operations status...</div>}
       </section>
     </>
