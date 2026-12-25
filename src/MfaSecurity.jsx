@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Check, Copy, KeyRound, ShieldCheck } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { confirmMfaEnrollment, disableMfa, getCurrentSession, getMfaStatus, rotateMfaRecoveryCodes, startMfaEnrollment, verifyMfaChallenge } from './api.js';
+import { SkeletonList } from './Skeleton.jsx';
 
 export function MfaChallengePage() {
   const navigate = useNavigate();
@@ -157,7 +158,7 @@ export function MfaSecurityPanel({ account, mandatory = false, onCompleted }) {
     }
   }
 
-  if (!status) return <div className="empty-state">Loading MFA status...</div>;
+  if (!status) return <SkeletonList rows={2} avatar={false} side={false} label="Loading MFA status..." />;
   return (
     <div className="mfa-security-panel">
       <p className="eyebrow">ACCOUNT SECURITY</p>

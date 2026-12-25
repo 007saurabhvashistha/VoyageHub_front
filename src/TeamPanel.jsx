@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Copy, MailPlus, Trash2, UsersRound } from 'lucide-react';
 import { inviteTeamMember, listTeamAuditEvents, listTeamInvitations, listTeamMembers, removeTeamMember, revokeTeamInvitation, updateTeamMemberRole } from './api.js';
 import { labelFor, useReferenceData } from './referenceData.js';
+import { SkeletonTable } from './Skeleton.jsx';
 
 export function TeamPanel({ account }) {
   const { data: reference } = useReferenceData();
@@ -98,7 +99,7 @@ export function TeamPanel({ account }) {
       )}
       {inviteLink && <div className="invite-link-box"><input className="form-input" readOnly value={inviteLink} onFocus={(event) => event.target.select()} aria-label="Invitation link" /><button type="button" className="secondary-button" onClick={copyInviteLink}><Copy size={14} />Copy link</button><small>The link works once and expires in {reference?.limits?.invitationTtlHours ?? '-'} hours. Email delivery starts automatically once an email provider is configured.</small></div>}
 
-      {loading ? <div className="empty-state">Loading team...</div> : (
+      {loading ? <SkeletonTable rows={4} columns={['1.8fr','1fr','1fr','.6fr']} pill={1} label="Loading team..." /> : (
         <div className="role-table-wrap"><table className="role-table"><thead><tr><th>MEMBER</th><th>ROLE</th><th>JOINED</th><th><span className="visually-hidden">Actions</span></th></tr></thead><tbody>
           {members.map((member) => {
             const editable = canManage && !member.isYou && (isOwner || member.role !== 'owner');

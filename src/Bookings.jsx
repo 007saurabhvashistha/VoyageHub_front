@@ -25,6 +25,7 @@ import { labelFor, useReferenceData } from './referenceData.js';
 import { documentStateClass, formatBytes } from './SellerDocuments.jsx';
 import { OfferPrice } from './useDisplayCurrency.jsx';
 import { BookingWrittenReview } from './WrittenReviews.jsx';
+import { SkeletonRegion, SkeletonTable, SkeletonText } from './Skeleton.jsx';
 
 const statusPill = { awarded: 'draft', confirmation_pending: 'awarded', booked: 'open', cancelled: 'cancelled' };
 
@@ -64,7 +65,7 @@ export function BookingsWorkspace() {
     <section className="surface-section full-section">
       <div className="section-heading request-list-heading"><div><p className="eyebrow">AWARDS AND BOOKINGS</p><h2>Bookings <span className="heading-count">{bookings.length}</span></h2></div></div>
       {error && <div className="auth-error" role="alert">{error}</div>}
-      {loading ? <div className="empty-state">Loading bookings...</div> : bookings.length ? (
+      {loading ? <SkeletonTable rows={5} columns={['minmax(160px, 1.6fr)','1.2fr','1.2fr','1fr','.9fr']} hideOnSmall={[1, 2, 3]} label="Loading bookings..." /> : bookings.length ? (
         <div className="table-scroll">
           <table className="request-table">
             <thead><tr><th>REQUEST</th><th>TRAVEL</th><th>{bookings[0].viewerRole === 'agency' ? 'SELLER' : 'AGENCY'}</th><th>GUEST DETAILS</th><th>STATUS</th><th><span className="visually-hidden">Open booking</span></th></tr></thead>
@@ -503,7 +504,7 @@ function GuestDetailsForm({ booking, initial, busy, submitLabel, onCancel, onSub
     });
   }
 
-  if (!reference) return <div className="empty-state">Loading guest form...</div>;
+  if (!reference) return <SkeletonRegion label="Loading guest form..."><SkeletonText lines={6} /></SkeletonRegion>;
   return (
     <form className="request-form" onSubmit={submit}>
       <p className="modal-copy">Enter only what {booking.sellerName} needs to run the trip. Phone numbers, email addresses and links are not accepted; the agency stays the travellers' contact point. Details are encrypted and shared only with this seller.</p>

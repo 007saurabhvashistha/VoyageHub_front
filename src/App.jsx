@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useApiHealth, useMarketplaceData, useNotifications, useToast } from './useWorkspaceData.js';
 import {
   BrowserRouter,
@@ -43,6 +43,8 @@ import { TeamPanel } from './TeamPanel.jsx';
 import { OfferFormModal } from './OfferForm.jsx';
 import { ReportDialog } from './ReportDialog.jsx';
 import { CapabilitiesContext } from './capabilities.js';
+import { ThemeToggle } from './ThemeToggle.jsx';
+import { PageSkeleton, ShellSkeleton, ComparisonSkeleton } from './LoadingScreens.jsx';
 
 import { useReferenceData } from './referenceData.js';
 import { MfaChallengePage, MfaSecurityPanel, MfaSetupPage } from './MfaSecurity.jsx';
@@ -101,7 +103,7 @@ const HotelAvailability = lazy(() => import('./RoleWorkspaces.jsx').then((module
 const HotelOverview = lazy(() => import('./RoleWorkspaces.jsx').then((module) => ({ default: module.HotelOverview })));
 const HotelRequestWorkspace = lazy(() => import('./RoleWorkspaces.jsx').then((module) => ({ default: module.HotelRequestWorkspace })));
 const RoleProfile = lazy(() => import('./RoleWorkspaces.jsx').then((module) => ({ default: module.RoleProfile })));
-const loadingScreen = <main className="auth-wait">Loading...</main>;
+const loadingScreen = <ShellSkeleton label="Loading..." />;
 
 function App() {
   return (
@@ -192,7 +194,7 @@ function WorkspaceRoute() {
   }, [role]);
 
   if (!allowedRole) return <Navigate to="/" replace />;
-  if (gate.status === 'checking') return <main className="auth-wait">Checking your account...</main>;
+  if (gate.status === 'checking') return <ShellSkeleton label="Checking your account..." />;
   if (gate.status === 'signed_out') return <Navigate to="/login" replace />;
   if (gate.status === 'unavailable') {
     return <main className="auth-wait"><section><h1>Account service unavailable</h1><p>{gate.message}</p><Link to="/login">Return to sign in</Link></section></main>;
@@ -333,6 +335,8 @@ function Workspace({ role, account }) {
   const [deadlineTarget, setDeadlineTarget] = useState(null);
   const [messageThread, setMessageThread] = useState(null);
   const [reportTarget, setReportTarget] = useState(null);
+  const [comparisonLoading, setComparisonLoading] = useState(null);
+  const navRef = useRef(null);
   const apiState = useApiHealth();
   const [toast, setToast] = useToast();
   const {
@@ -566,13 +570,37 @@ function Workspace({ role, account }) {
       setCreateOpen(true);
       return;
     }
+    setComparisonLoading(request);
     try {
       const result = await listRequestOffers(request.id);
       setComparison({ request, offers: result.offers });
     } catch (error) {
       setMarketplaceError(error.message);
+    } finally {
+      setComparisonLoading(null);
     }
   }
+
+  // Slides the sidebar highlight to the active item (vertical rail, or the bottom bar on phones).
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return undefined;
+    const place = () => {
+      const active = nav.querySelector('.nav-item.active');
+      const indicator = nav.querySelector('.nav-indicator');
+      if (!indicator) return;
+      if (!active) { indicator.classList.remove('ready'); return; }
+      indicator.style.setProperty('--nav-x', `${active.offsetLeft}px`);
+      indicator.style.setProperty('--nav-y', `${active.offsetTop}px`);
+      indicator.style.setProperty('--nav-w', `${active.offsetWidth}px`);
+      indicator.style.setProperty('--nav-h', `${active.offsetHeight}px`);
+      indicator.classList.add('ready');
+    };
+    place();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place);
+    observer?.observe(nav);
+    return () => observer?.disconnect();
+  }, [activePage, navigation.length]);
 
   return (
     <CapabilitiesContext.Provider value={account.capabilities ?? []}>
@@ -586,7 +614,8 @@ function Workspace({ role, account }) {
         <OrganizationSwitcher account={account} />
 
         <p className="nav-caption">WORKSPACE</p>
-        <nav className="primary-nav">
+        <nav className="primary-nav" ref={navRef}>
+          <span className="nav-indicator" aria-hidden="true" />
           {navigation.map(({ label, icon: Icon }) => (
             <button key={label} className={`nav-item ${activePage === label ? 'active' : ''}`} onClick={() => setActivePage(label)} title={label} aria-label={label}>
               <Icon size={18} strokeWidth={1.8} />
@@ -612,11 +641,13 @@ function Workspace({ role, account }) {
           <div className="topbar-actions">
             <span className={`api-indicator ${apiState}`}><i />{apiState === 'connected' ? 'API connected' : apiState === 'offline' ? 'API offline' : 'Checking API'}</span>
             <span className="preview-label"><span />Connected workspace</span>
+            <ThemeToggle />
             <button className="icon-button notification-button" aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`} aria-expanded={notificationsOpen} onClick={toggleNotifications}><Bell size={18} />{unreadCount > 0 && <span className="notification-count">{unreadCount > 9 ? '9+' : unreadCount}</span>}</button>
           </div>
         </header>
 
         <div className="page-wrap">
+          <div className="page-view" key={activePage}>
           <div className="page-heading">
             <div>
               <p className="eyebrow">{todayLabel}</p>
@@ -632,6 +663,7 @@ function Workspace({ role, account }) {
           </div>
 
           {marketplaceError && <div className="auth-error marketplace-error" role="alert">{marketplaceError}</div>}
+          <Suspense fallback={<PageSkeleton />}>
           {role === 'agency' && activePage === 'Overview' && <Overview requests={requests} offers={offers} loading={dataLoading} onOpenRequests={() => setActivePage('Requests')} onOpenOffers={() => setActivePage('Offers')} onOpenRequest={openComparison} />}
           {role === 'agency' && activePage === 'Requests' && (
             <RequestWorkspace
@@ -672,6 +704,8 @@ function Workspace({ role, account }) {
           {role === 'hotelier' && activePage === 'Performance' && <ReportsWorkspace role={role} />}
           {role !== 'agency' && activePage === 'Lead alerts' && <AlertPreferencesPanel role={role} />}
           {role === 'hotelier' && activePage === 'Availability' && <HotelAvailability inventory={inventory} loading={dataLoading} onSave={saveInventory} />}
+          </Suspense>
+          </div>
 
           <footer className="page-footer"><span>Lead Exchange</span><LegalLinks /></footer>
         </div>
@@ -714,6 +748,7 @@ function Workspace({ role, account }) {
           setMarketplaceError(error.message);
         }
       }} onClose={() => setComparison(null)} />}
+      {comparisonLoading && !comparison && <ComparisonSkeleton />}
       {tripChangeTarget && <TripChangeModal request={tripChangeTarget} onClose={() => setTripChangeTarget(null)} onSave={saveTripChange} />}
       {deadlineTarget && <DeadlineExtensionModal request={deadlineTarget} onClose={() => setDeadlineTarget(null)} onSave={saveDeadlineExtension} />}
       {messageThread && <MessageThreadModal {...messageThread} onReport={(message) => setReportTarget({ type: 'message', id: message.id, label: `message from ${message.senderName}` })} onClose={() => setMessageThread(null)} />}

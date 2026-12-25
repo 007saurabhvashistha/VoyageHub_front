@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Check, MessageCircle, Save, Send, ShieldCheck } from 'lucide-react';
 import { confirmWhatsAppVerification, getWhatsAppSettings, optOutOfWhatsApp, saveWhatsAppAlertTypes, startWhatsAppVerification } from './api.js';
+import { SkeletonList } from './Skeleton.jsx';
 
 export function WhatsAppSettings() {
   const [state, setState] = useState(null);
@@ -111,7 +112,7 @@ export function WhatsAppSettings() {
     });
   }
 
-  if (loading) return <section className="surface-section full-section"><div className="empty-state">Loading WhatsApp settings...</div></section>;
+  if (loading) return <section className="surface-section full-section"><SkeletonList rows={3} avatar={false} side={false} label="Loading WhatsApp settings..." /></section>;
   if (!state) return <section className="surface-section full-section">{error && <p className="auth-error" role="alert">{error}</p>}</section>;
 
   const contact = state.contact;

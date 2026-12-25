@@ -3,6 +3,7 @@ import { BadgeCheck, FileCheck2, FileWarning, Send, Upload } from 'lucide-react'
 import { getVerificationDocuments, submitAgencyVerification, uploadVerificationDocument } from './api.js';
 import { useCan } from './capabilities.js';
 import { labelFor, useReferenceData } from './referenceData.js';
+import { SkeletonList } from './Skeleton.jsx';
 
 export function formatBytes(bytes) {
   const [value, unit] = bytes >= 1024 * 1024 ? [bytes / (1024 * 1024), 'megabyte'] : [bytes / 1024, 'kilobyte'];
@@ -88,7 +89,7 @@ export function VerificationDocuments({ onUploaded, submittable = false }) {
         {verification.status === 'approved' && <span><BadgeCheck size={14} />Sellers see a verified badge on your requests.</span>}
       </div>}
       {state && !state.storageConfigured && <p className="privacy-note"><FileWarning size={15} />Document upload is not available yet: private file storage has not been configured for this platform.</p>}
-      {!state ? <div className="empty-state">Loading documents...</div> : <ul className="document-list">
+      {!state ? <SkeletonList rows={3} avatar={false} label="Loading documents..." /> : <ul className="document-list">
         {state.requirements.map((item) => {
           const document = item.document;
           return <li key={item.type} className="document-row">

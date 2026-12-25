@@ -4,6 +4,7 @@ import { createHotelProperty, createHotelPropertyPhotoUrl, deleteHotelPropertyPh
 import { DestinationPicker } from './DestinationPicker.jsx';
 import { labelFor, useReferenceData } from './referenceData.js';
 import { useCan } from './capabilities.js';
+import { SkeletonList } from './Skeleton.jsx';
 
 const emptyForm = { name: '', location: [], starCategory: '', roomCount: '', roomTypes: '', mealPlans: [], facilities: [] };
 
@@ -190,7 +191,7 @@ export function AlertPreferencesPanel({ role }) {
     if (role === 'hotelier') listHotelProperties().then((result) => setProperties(result.properties)).catch(() => {});
   }, [role]);
 
-  if (!preferences || !reference) return <section className="surface-section full-section"><div className="empty-state">{error || 'Loading alert preferences...'}</div></section>;
+  if (!preferences || !reference) return <section className="surface-section full-section">{error ? <div className="empty-state">{error}</div> : <SkeletonList rows={4} avatar={false} label="Loading alert preferences..." />}</section>;
   const toggleList = (list, value) => (list ?? []).includes(value) ? (list ?? []).filter((item) => item !== value) : [...(list ?? []), value];
 
   async function save(event) {

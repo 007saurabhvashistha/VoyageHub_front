@@ -3,6 +3,8 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Award, BedDouble, Clock3, RefreshCw, Star, TrendingDown, Trophy } from 'lucide-react';
 import { getAgencyReport, getHotelierPerformance, getSellerPerformance } from './api.js';
 import { formatMinor } from './money.js';
+import { SkeletonList, SkeletonMetricStrip, SkeletonRegion } from './Skeleton.jsx';
+import { CountUp } from './CountUp.jsx';
 
 function metricValue(value, suffix = '') {
   return value == null ? '—' : `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(value)}${suffix}`;
@@ -11,7 +13,7 @@ function metricValue(value, suffix = '') {
 function Metric({ label, value, detail, icon: Icon }) {
   return <div className="metric">
     <div className="metric-top"><span>{label}</span><Icon className="metric-icon teal" size={15} /></div>
-    <strong>{value}</strong>
+    <strong><CountUp value={value} /></strong>
     <small>{detail}</small>
   </div>;
 }
@@ -71,7 +73,7 @@ export function ReportsWorkspace({ role }) {
       </form>
     </div>
     {error && <div className="auth-error" role="alert">{error}</div>}
-    {loading ? <div className="empty-state">Loading report...</div> : metrics && <>
+    {loading ? <SkeletonRegion label="Loading report..."><SkeletonMetricStrip label={false} /><SkeletonList rows={3} avatar={false} label={false} /></SkeletonRegion> : metrics && <>
       {isAgency ? <>
         <div className="report-metric-strip">
           <Metric label="Published requests" value={metricValue(metrics.requestsCount)} detail="In the selected period" icon={Award} />

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Bell, Check, Save } from 'lucide-react';
 import { getNotificationPreferences, saveNotificationPreferences } from './api.js';
 import { WhatsAppSettings } from './WhatsAppSettings.jsx';
+import { SkeletonList } from './Skeleton.jsx';
 
 const defaults = { inAppEnabled: true, emailEnabled: true, emailFrequency: 'instant' };
 
@@ -39,7 +40,7 @@ export function NotificationSettings() {
     }
   }
 
-  if (loading) return <section className="surface-section full-section"><div className="empty-state">Loading notification preferences...</div></section>;
+  if (loading) return <section className="surface-section full-section"><SkeletonList rows={4} avatar={false} label="Loading notification preferences..." /></section>;
 
   return (
     <>

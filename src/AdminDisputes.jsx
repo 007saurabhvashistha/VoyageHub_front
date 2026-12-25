@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Flag, RefreshCw, ShieldCheck } from 'lucide-react';
 import { decideBookingDispute, getAdminDisputes } from './api.js';
+import { SkeletonList } from './Skeleton.jsx';
 
 const statuses = ['open', 'in_review', 'resolved', 'rejected', 'all'];
 
@@ -52,7 +53,7 @@ export function AdminDisputes() {
       <section className="surface-section admin-queue admin-disputes">
         <label className="field-label">Case status<select className="form-select" value={status} onChange={(event) => changeStatus(event.target.value)}>{statuses.map((item) => <option key={item} value={item}>{item.replace('_', ' ')}</option>)}</select></label>
         {error && <div className="auth-error" role="alert">{error}</div>}
-        {loading ? <div className="empty-state">Loading disputes...</div> : disputes.length ? disputes.map((dispute) => (
+        {loading ? <SkeletonList rows={3} lines={3} label="Loading disputes..." /> : disputes.length ? disputes.map((dispute) => (
           <article className="dispute-admin-entry" key={dispute.id}>
             <div className="verification-title"><span className="role-option-icon"><Flag size={17} /></span><div><h3>{dispute.requestCode} / {dispute.category}</h3><span>{dispute.agencyName} and {dispute.sellerName}</span></div><span className={`status-pill ${dispute.status === 'resolved' ? 'open' : dispute.status === 'rejected' ? 'cancelled' : 'draft'}`}><i />{dispute.status.replace('_', ' ')}</span></div>
             <p>{dispute.summary}</p>

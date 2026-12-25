@@ -6,6 +6,7 @@ import {
   listBillingPayments, openBillingPortal, resumeSubscription, saveBillingProfile, startBillingCheckout, startSubscription, verifyRazorpayPayment, verifyRazorpaySubscription,
 } from './api.js';
 import { formatMinor } from './money.js';
+import { SkeletonCardGrid } from './Skeleton.jsx';
 
 const RAZORPAY_CHECKOUT_URL = 'https://checkout.razorpay.com/v1/checkout.js';
 const statusClass = { active: 'open', trialing: 'open', past_due: 'draft', incomplete: 'draft', canceled: 'cancelled', expired: 'cancelled' };
@@ -153,7 +154,7 @@ export function BillingPanel() {
     return 'Your plan is active.';
   });
 
-  if (overview.isLoading) return <section className="surface-section full-section"><div className="empty-state">Loading billing...</div></section>;
+  if (overview.isLoading) return <section className="surface-section full-section"><SkeletonCardGrid count={3} label="Loading billing..." /></section>;
   if (overview.error) return <section className="surface-section full-section"><div className="auth-error" role="alert">{overview.error.message}</div></section>;
   const data = overview.data;
   const { currency, subscription } = data;

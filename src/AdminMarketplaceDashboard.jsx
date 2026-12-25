@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Award, Clock3, RefreshCw, Send, ShoppingBag, TrendingUp } from 'lucide-react';
 import { getAdminMarketplaceAnalytics } from './api.js';
+import { SkeletonMetricStrip } from './Skeleton.jsx';
+import { CountUp } from './CountUp.jsx';
 
 function display(value, suffix = '') {
   return value == null ? '—' : `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(value)}${suffix}`;
 }
 
 function AdminMetric({ icon: Icon, label, value, detail }) {
-  return <div className="metric"><div className="metric-top"><span>{label}</span><Icon className="metric-icon teal" size={15} /></div><strong>{value}</strong><small>{detail}</small></div>;
+  return <div className="metric"><div className="metric-top"><span>{label}</span><Icon className="metric-icon teal" size={15} /></div><strong><CountUp value={value} /></strong><small>{detail}</small></div>;
 }
 
 export function AdminMarketplaceDashboard() {
@@ -48,7 +50,7 @@ export function AdminMarketplaceDashboard() {
       </form>
     </div>
     {error && <div className="auth-error" role="alert">{error}</div>}
-    {loading ? <div className="empty-state">Loading marketplace metrics...</div> : <div className="report-metric-strip">
+    {loading ? <SkeletonMetricStrip count={5} label="Loading marketplace metrics..." /> : <div className="report-metric-strip">
       <AdminMetric icon={Send} label="Published requests" value={display(metrics.publishedRequests)} detail={`${metrics.offersReceived} offers received`} />
       <AdminMetric icon={ShoppingBag} label="Offers per request" value={display(metrics.averageOffersPerRequest)} detail="Average across published requests" />
       <AdminMetric icon={Award} label="Award rate" value={display(metrics.awardRatePercent, '%')} detail={`${metrics.awardedRequests} requests awarded`} />

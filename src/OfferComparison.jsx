@@ -11,6 +11,7 @@ import { LeadBadges, StopsEditor } from './LeadDestinations.jsx';
 import { OfferInclusionMatrix, SellerResponsePanel } from './RequestResponses.jsx';
 import { getRequestMessages, sendRequestMessage, sendMessageAttachment } from './api.js';
 import { OrganizationReviewsLink } from './WrittenReviews.jsx';
+import { SkeletonList, SkeletonRegion, SkeletonText } from './Skeleton.jsx';
 
 export function OfferComparison({ request, offers, onAward, onUndoAward, onShortlist, onNegotiate, onWithdrawNegotiation, onChangeTrip, onRepost, onMessage, onReport, onClose }) {
   const { data: reference } = useReferenceData();
@@ -245,7 +246,7 @@ export function DeadlineExtensionModal({ request, onClose, onSave }) {
     <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <section className="modal request-modal" role="dialog" aria-modal="true" aria-labelledby="deadline-modal-title">
         <div className="modal-heading"><div><p className="eyebrow">AGENCY WORKSPACE / {request.requestCode}</p><h2 id="deadline-modal-title">Extend response deadline</h2></div><button className="icon-button" aria-label="Close dialog" onClick={onClose}><X size={18} /></button></div>
-        {!deadlineLimits ? <div className="empty-state">Loading deadline limits...</div> : <form className="request-form" onSubmit={submit}>
+        {!deadlineLimits ? <SkeletonRegion label="Loading deadline limits..."><SkeletonText lines={4} /></SkeletonRegion> : <form className="request-form" onSubmit={submit}>
           <label className="field-label">New response deadline<input className="form-input" type="datetime-local" value={responseDeadline} min={format(minDeadline, inputFormat)} max={format(maxDeadline, inputFormat)} onChange={(event) => setResponseDeadline(event.target.value)} required /></label>
           <label className="field-label">Note for matched sellers<textarea className="form-input" value={note} onChange={(event) => setNote(event.target.value)} maxLength="500" placeholder="Optional update" /></label>
           {error && <p className="auth-error" role="alert">{error}</p>}
@@ -321,7 +322,7 @@ export function TripChangeModal({ request, onClose, onSave }) {
       <section className="modal request-modal" role="dialog" aria-modal="true" aria-labelledby="trip-change-title">
         <div className="modal-heading"><div><p className="eyebrow">REQUEST {request.requestCode}</p><h2 id="trip-change-title">Change trip details</h2></div><button className="icon-button" aria-label="Close dialog" onClick={onClose}><X size={18} /></button></div>
         <p className="modal-copy">Matched sellers are notified. Offers already received must be re-confirmed or revised by the seller before you can award them.</p>
-        {!reference ? <div className="empty-state">Loading request options...</div> : (
+        {!reference ? <SkeletonRegion label="Loading request options..."><SkeletonText lines={5} /></SkeletonRegion> : (
           <form className="request-form" onSubmit={submit}>
             {isHotelOnly
               ? <DestinationPicker label="Destination" value={stops.map((stop) => stop.destination)} onChange={(chosen) => setStops(chosen.map((destination) => ({ destination, nights: '' })))} kinds={reference.limits.hotelLeadAllowedDestinationKinds ?? []} />
@@ -386,7 +387,7 @@ export function MessageThreadModal({ requestId, requestCode, sellerOrganizationI
       <section className="modal message-modal" role="dialog" aria-modal="true" aria-labelledby="message-thread-title">
         <div className="modal-heading"><div><p className="eyebrow">REQUEST {requestCode}</p><h2 id="message-thread-title">Conversation with {peerName}</h2></div><button className="icon-button" aria-label="Close conversation" onClick={onClose}><X size={18} /></button></div>
         <div className="message-thread" aria-live="polite">
-          {loading ? <div className="empty-state">Loading conversation...</div> : messages.length ? messages.map((item) => <article className={`message-bubble ${item.isMine ? 'mine' : ''}`} key={item.id}><strong>{item.isMine ? 'You' : item.senderName}</strong><p>{item.body}</p>{item.attachments?.length > 0 && <AttachmentList attachments={item.attachments} />}<time>{new Date(item.createdAt).toLocaleString()}</time>{!item.isMine && onReport && <button className="text-button report-link" onClick={() => onReport(item)}><Flag size={12} />Report</button>}</article>) : <div className="empty-state"><MessageSquareText size={22} /><strong>No messages yet</strong><span>Ask a question about this request or offer.</span></div>}
+          {loading ? <SkeletonList rows={3} side={false} label="Loading conversation..." /> : messages.length ? messages.map((item) => <article className={`message-bubble ${item.isMine ? 'mine' : ''}`} key={item.id}><strong>{item.isMine ? 'You' : item.senderName}</strong><p>{item.body}</p>{item.attachments?.length > 0 && <AttachmentList attachments={item.attachments} />}<time>{new Date(item.createdAt).toLocaleString()}</time>{!item.isMine && onReport && <button className="text-button report-link" onClick={() => onReport(item)}><Flag size={12} />Report</button>}</article>) : <div className="empty-state"><MessageSquareText size={22} /><strong>No messages yet</strong><span>Ask a question about this request or offer.</span></div>}
         </div>
         <form className="message-compose" onSubmit={submit}>
           <label className="visually-hidden" htmlFor="marketplace-message">Message</label>

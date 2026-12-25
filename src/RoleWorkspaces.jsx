@@ -12,6 +12,8 @@ import { VerificationDocuments } from './SellerDocuments.jsx';
 import { createHotelBlockedDate, deleteHotelBlockedDate, listHotelBlockedDates } from './api.js';
 import { blockPayload, blockedCellLabel, findBlock, formatBlockRange, isoDay, validateBlockForm } from './blockedDates.js';
 import { OrganizationReviewsLink } from './WrittenReviews.jsx';
+import { SkeletonList, SkeletonTable } from './Skeleton.jsx';
+import { CountUp } from './CountUp.jsx';
 
 export function DmcOverview({ requests, offers, sellerProfile, loading, onOpenRequests, onOpenOffers, onRespond }) {
   const verified = sellerProfile?.verificationStatus === 'approved';
@@ -25,7 +27,7 @@ export function DmcOverview({ requests, offers, sellerProfile, loading, onOpenRe
       </section>
       <section className="surface-section role-overview-section">
         <div className="section-heading"><div><p className="eyebrow">DESTINATION INBOX</p><h2>Matching requests</h2></div><button className="text-button" onClick={onOpenRequests}>Open inbox <ChevronRight size={15} /></button></div>
-        {loading ? <div className="empty-state">Loading matched requests...</div> : requests.length ? <SellerRequestList requests={requests.slice(0, 2)} onRespond={onRespond} role="dmc" sellerProfile={sellerProfile} /> : <div className="empty-state"><MapPin size={22} /><strong>No matched requests</strong><span>Requests will appear when verified coverage matches your profile.</span></div>}
+        {loading ? <SkeletonList rows={3} lines={3} label="Loading matched requests..." /> : requests.length ? <SellerRequestList requests={requests.slice(0, 2)} onRespond={onRespond} role="dmc" sellerProfile={sellerProfile} /> : <div className="empty-state"><MapPin size={22} /><strong>No matched requests</strong><span>Requests will appear when verified coverage matches your profile.</span></div>}
       </section>
       <section className="market-note role-note"><div className="market-note-icon"><BadgeCheck size={19} /></div><div><strong>{verified ? 'Seller verification approved' : 'Seller verification pending'}</strong><span>{verified ? 'You can submit offers to requests sent to your organization.' : 'Offers stay disabled until an administrator verifies your business.'}</span></div><button className="text-button" onClick={onOpenOffers}>Review offers <ArrowUpRight size={15} /></button></section>
     </>
@@ -37,7 +39,7 @@ export function DmcRequestWorkspace({ requests, sellerProfile, loading, onRespon
   return (
     <section className="surface-section full-section role-inbox">
       <div className="section-heading request-list-heading"><div><p className="eyebrow">MATCHED TO YOUR COVERAGE</p><h2>Destination requests <span className="heading-count">{requests.length}</span></h2></div><span className={`status-pill ${verified ? 'open' : ''}`}><i />{verified ? 'Seller verified' : 'Verification pending'}</span></div>
-      {loading ? <div className="empty-state">Loading matched requests...</div> : requests.length ? <SellerRequestList requests={requests} onRespond={onRespond} onMessage={onMessage} onReport={onReport} onReconfirm={onReconfirm} onRevise={onRevise} onAnswerNegotiation={onAnswerNegotiation} role="dmc" sellerProfile={sellerProfile} /> : <div className="empty-state"><MapPin size={22} /><strong>No matched requests</strong><span>Only requests targeted to your organization appear here.</span></div>}
+      {loading ? <SkeletonList rows={3} lines={3} label="Loading matched requests..." /> : requests.length ? <SellerRequestList requests={requests} onRespond={onRespond} onMessage={onMessage} onReport={onReport} onReconfirm={onReconfirm} onRevise={onRevise} onAnswerNegotiation={onAnswerNegotiation} role="dmc" sellerProfile={sellerProfile} /> : <div className="empty-state"><MapPin size={22} /><strong>No matched requests</strong><span>Only requests targeted to your organization appear here.</span></div>}
       <p className="privacy-note"><BadgeCheck size={15} />Only your own offers and rank are visible. Client contact details are not shared.</p>
     </section>
   );
@@ -71,7 +73,7 @@ export function DmcOffers({ offers, loading }) {
         </div>
         <label className="search-field"><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search request or destination" aria-label="Search offers" maxLength="100" /></label>
       </div>
-      {loading ? <div className="empty-state">Loading your offers...</div> : visibleOffers.length ? <div className="role-table-wrap"><table className="role-table"><thead><tr><th>REQUEST</th><th>DESTINATION</th><th>YOUR PRICE</th><th>STATUS</th><th>RANK</th></tr></thead><tbody>
+      {loading ? <SkeletonTable rows={5} columns={['1.3fr','1.2fr','1fr','.8fr','.6fr']} avatar={false} pill={3} label="Loading your offers..." /> : visibleOffers.length ? <div className="role-table-wrap"><table className="role-table"><thead><tr><th>REQUEST</th><th>DESTINATION</th><th>YOUR PRICE</th><th>STATUS</th><th>RANK</th></tr></thead><tbody>
         {visibleOffers.map((offer) => <tr key={offer.id}><td><strong>{offer.requestCode}</strong><small>{new Date(offer.createdAt).toLocaleDateString()}</small></td><td>{offer.destination}</td><td><strong><Price amountMinor={offer.totalMinor} currency={offer.currency} /></strong><small>Valid through {new Date(offer.validityUntil).toLocaleDateString()}</small></td><td><span className={`status-pill ${offer.status === 'accepted' ? 'awarded' : 'open'}`}><i />{offer.status}</span>{offer.needsReconfirmation && <span className="status-pill draft"><i />Re-confirm needed</span>}{offer.outcomeReason && <small className="outcome-reason">Reason: {offer.outcomeReason}</small>}</td><td><span className="rank-value">{offer.rank} <small>of {offer.eligibleCount}</small></span></td></tr>)}
       </tbody></table></div> : offers.length ? <div className="empty-state"><MessageSquareText size={22} /><strong>No offers match</strong><span>Try another filter or search.</span></div> : <div className="empty-state"><MessageSquareText size={22} /><strong>No offers submitted</strong><span>Offers you submit to matched requests appear here.</span></div>}
       <p className="privacy-note"><UsersRound size={15} />Rank shows your position and eligible-offer count only. Competitor prices are never shown.</p>
@@ -91,7 +93,7 @@ export function HotelOverview({ requests, offers, sellerProfile, loading, onOpen
       </section>
       <section className="surface-section role-overview-section">
         <div className="section-heading"><div><p className="eyebrow">AGENCY ROOM REQUESTS</p><h2>Matched to your property</h2></div><button className="text-button" onClick={onOpenRequests}>All requests <ChevronRight size={15} /></button></div>
-        {loading ? <div className="empty-state">Loading room requests...</div> : requests.length ? <HotelRequestList requests={requests.slice(0, 2)} onRespond={onRespond} sellerProfile={sellerProfile} /> : <div className="empty-state"><BedDouble size={22} /><strong>No matched room requests</strong><span>Requests for hotel services in {sellerProfile?.propertyCity ?? 'your city'} appear here.</span></div>}
+        {loading ? <SkeletonList rows={3} lines={3} label="Loading room requests..." /> : requests.length ? <HotelRequestList requests={requests.slice(0, 2)} onRespond={onRespond} sellerProfile={sellerProfile} /> : <div className="empty-state"><BedDouble size={22} /><strong>No matched room requests</strong><span>Requests for hotel services in {sellerProfile?.propertyCity ?? 'your city'} appear here.</span></div>}
       </section>
       <section className="market-note role-note"><div className="market-note-icon"><CalendarDays size={19} /></div><div><strong>{verified ? 'Hotel profile approved' : 'Hotel verification pending'}</strong><span>Room offers are enabled after operations reviews your property.</span></div><button className="text-button" onClick={onOpenAvailability}>Manage availability <ArrowUpRight size={15} /></button></section>
     </>
@@ -103,7 +105,7 @@ export function HotelRequestWorkspace({ requests, sellerProfile, loading, onResp
   return (
     <section className="surface-section full-section role-inbox">
       <div className="section-heading request-list-heading"><div><p className="eyebrow">ROOMS AND AVAILABILITY</p><h2>Booking requests <span className="heading-count">{requests.length}</span></h2></div><span className="match-filter"><MapPin size={14} />{sellerProfile?.propertyCity ?? 'Property city pending'}</span></div>
-      {loading ? <div className="empty-state">Loading room requests...</div> : requests.length ? <HotelRequestList requests={requests} onRespond={onRespond} onMessage={onMessage} onReport={onReport} onReconfirm={onReconfirm} onRevise={onRevise} onAnswerNegotiation={onAnswerNegotiation} sellerProfile={sellerProfile} /> : <div className="empty-state"><BedDouble size={22} /><strong>No matched room requests</strong><span>Only requests for hotel services in your property city will appear here.</span></div>}
+      {loading ? <SkeletonList rows={3} lines={3} label="Loading room requests..." /> : requests.length ? <HotelRequestList requests={requests} onRespond={onRespond} onMessage={onMessage} onReport={onReport} onReconfirm={onReconfirm} onRevise={onRevise} onAnswerNegotiation={onAnswerNegotiation} sellerProfile={sellerProfile} /> : <div className="empty-state"><BedDouble size={22} /><strong>No matched room requests</strong><span>Only requests for hotel services in your property city will appear here.</span></div>}
       <p className="privacy-note"><BadgeCheck size={15} />Guest names and direct contact details remain private to the travel agency. {verified ? 'Verified hotel can submit a room quote.' : 'Verification is required before quoting.'}</p>
     </section>
   );
@@ -150,7 +152,7 @@ export function HotelAvailability({ inventory, loading, onSave }) {
   return (
     <section className="surface-section full-section role-inbox">
       <div className="section-heading request-list-heading"><div><p className="eyebrow">ROOM INVENTORY</p><h2>Availability by date</h2></div><div className="inventory-actions"><button className="secondary-button" onClick={addRow}>Add date</button><button className="primary-button availability-save" disabled={saving || !rows.length || !canManageProfile} title={canManageProfile ? undefined : 'Only owners and managers can change inventory.'} onClick={saveRows}><Check size={15} />{saving ? 'Saving...' : 'Save inventory'}</button></div></div>
-      {loading ? <div className="empty-state">Loading room inventory...</div> : rows.length ? <div className="availability-scroll"><table className="availability-table"><thead><tr><th>DATE</th><th>ROOM TYPE</th><th>ROOMS AVAILABLE</th><th>NIGHTLY RATE</th><th>CURRENCY</th><th><span className="visually-hidden">Remove row</span></th></tr></thead><tbody>
+      {loading ? <SkeletonTable rows={6} columns={['1.2fr','1.3fr','1fr','1fr','.8fr','40px']} avatar={false} pill={false} label="Loading room inventory..." /> : rows.length ? <div className="availability-scroll"><table className="availability-table"><thead><tr><th>DATE</th><th>ROOM TYPE</th><th>ROOMS AVAILABLE</th><th>NIGHTLY RATE</th><th>CURRENCY</th><th><span className="visually-hidden">Remove row</span></th></tr></thead><tbody>
         {rows.map((row, index) => { const block = findBlock(blocks, row.date, row.roomType); return <tr key={`${row.date}-${row.roomType}-${index}`} className={block ? 'inventory-row-blocked' : undefined}><td><input aria-label={`Inventory date ${index + 1}`} type="date" value={row.date} onChange={(event) => updateRow(index, 'date', event.target.value)} required /></td><td><input aria-label={`Room type ${index + 1}`} className="inventory-room-type" value={row.roomType} onChange={(event) => updateRow(index, 'roomType', event.target.value)} placeholder="e.g. Deluxe Twin" maxLength="120" required /></td><td><input aria-label={block ? `Available rooms ${index + 1} when unblocked` : `Available rooms ${index + 1}`} type="number" min="0" max="100" value={row.availableRooms} onChange={(event) => updateRow(index, 'availableRooms', event.target.value)} required />{block && <span className="blocked-badge" role="note" aria-label={blockedCellLabel(block)} title={blockedCellLabel(block)}>Blocked</span>}</td><td><input aria-label={`Nightly rate ${index + 1}`} type="number" min="0" step="0.01" value={row.nightlyRate} onChange={(event) => updateRow(index, 'nightlyRate', event.target.value)} placeholder="Optional" /></td><td><select aria-label={`Inventory currency ${index + 1}`} value={row.currency} onChange={(event) => updateRow(index, 'currency', event.target.value)}>{(reference?.currencies ?? [row.currency]).map((code) => <option key={code} value={code}>{code}</option>)}</select></td><td><button className="icon-button" aria-label={`Remove inventory row ${index + 1}`} onClick={() => setRows((current) => current.filter((_, rowIndex) => rowIndex !== index))}><X size={16} /></button></td></tr>; })}
       </tbody></table></div> : <div className="empty-state"><CalendarDays size={22} /><strong>No inventory dates set</strong><span>Add a date and room type to begin tracking availability.</span></div>}
       <BlockedDatesPanel blocks={blocks} loading={blocksQuery.isPending} loadError={blocksQuery.error?.message ?? ''} roomTypes={[...new Set(inventory.map((item) => item.roomType))]} canManage={canManageProfile} />
@@ -216,7 +218,7 @@ function BlockedDatesPanel({ blocks, loading, loadError, roomTypes, canManage })
         <button className="primary-button" type="submit" disabled={!canManage || createBlock.isPending} title={disabledTitle}>{createBlock.isPending ? 'Blocking...' : 'Block dates'}</button>
       </form>
       {formError && <p className="form-error" role="alert">{formError}</p>}
-      {loading ? <p className="blocked-dates-empty">Loading blocked dates...</p> : loadError ? <p className="form-error" role="alert">{loadError}</p> : blocks.length ? (
+      {loading ? <SkeletonList rows={2} avatar={false} side={false} label="Loading blocked dates..." /> : loadError ? <p className="form-error" role="alert">{loadError}</p> : blocks.length ? (
         <ul className="blocked-dates-list" aria-label="Upcoming blocked dates">
           {blocks.map((block) => <li key={block.id}>
             <span><strong>{formatBlockRange(block)}</strong><small>{block.roomType ?? 'All room types'}{block.reason ? ` · ${block.reason}` : ''}</small></span>
@@ -311,7 +313,7 @@ export function RoleProfile({ role, profile, organization, onSave, onSaveSetting
 }
 
 function RoleMetric({ label, value, note, icon: Icon }) {
-  return <div className="metric"><div className="metric-top"><span>{label}</span><Icon size={17} className="metric-icon teal" strokeWidth={1.8} /></div><strong>{value}</strong><small>{note}</small></div>;
+  return <div className="metric"><div className="metric-top"><span>{label}</span><Icon size={17} className="metric-icon teal" strokeWidth={1.8} /></div><strong><CountUp value={value} /></strong><small>{note}</small></div>;
 }
 
 function sellerActionState(request, canSubmitOffer, canWriteOffers, readyLabel) {

@@ -5,6 +5,7 @@ import { createAttachmentDownloadUrl, deleteDmcOfferLibraryItem, getMarketplaceO
 import { formatMinor, toMinorUnits } from './money.js';
 import { labelFor, useReferenceData } from './referenceData.js';
 import { OfferExportModal } from './OfferExportModal.jsx';
+import { SkeletonRegion, SkeletonText } from './Skeleton.jsx';
 
 const emptyLine = (type) => ({ itemType: type, description: '', quantity: '1', unitPrice: '' });
 const emptyOption = () => ({ label: '', hotelCategory: '', roomType: '', mealPlan: '', price: '', notes: '' });
@@ -200,7 +201,7 @@ export function OfferFormModal({ role, target, roomTypes = [], onClose, onSubmit
           <button className="icon-button" aria-label="Close dialog" onClick={onClose}><X size={18} /></button>
         </div>
         <p className="modal-copy"><strong>{target.destination}</strong> / {target.requestCode} / {target.travelers} / {target.nights} nights. This offer is visible only to the requesting agency.</p>
-        {!reference ? <div className="empty-state">Loading offer options...</div> : (
+        {!reference ? <SkeletonRegion label="Loading offer options..."><SkeletonText lines={6} /></SkeletonRegion> : (
           <form key={loadedItem?.id ?? 'new-offer'} onSubmit={submit}>
             {!isHotel && <fieldset className="line-item-editor">
               <legend>Saved offer drafts and templates</legend>

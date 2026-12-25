@@ -1,0 +1,177 @@
+/*
+ * Design tokens. Every colour, surface, elevation, radius, spacing, type and motion value the
+ * components use comes from here. Light is the default; dark applies when the user picks it
+ * (data-theme="dark" on <html>) or, with no saved choice, when the system prefers dark.
+ */
+:root {
+  color-scheme: light;
+
+  /* Brand */
+  --navy: #1D3557;
+  --navy-deep: #0F1E36;
+  --sky: #457B9D;
+  --teal: #2A9D8F;
+  --red: #E63946;
+  --white: #FFFFFF;
+  --on-accent: #FFFFFF;
+
+  /* Surfaces */
+  --bg: #F2F5F9;
+  --canvas: var(--bg);
+  --surface: #FFFFFF;
+  --surface-2: #F6F8FB;
+  --surface-3: #EDF1F6;
+  --surface-raised: #FFFFFF;
+  --glass-bg: rgba(255, 255, 255, .78);
+  --glass-solid: #FFFFFF;
+  --glass-border: rgba(214, 222, 232, .8);
+  --overlay: rgba(15, 30, 54, .42);
+
+  /* Lines */
+  --line-soft: #EDF0F4;
+  --line: #E2E7EE;
+  --line-strong: #D0D8E2;
+
+  /* Text (all AA on --surface, --surface-2 and --surface-3) */
+  --text: #1B2638;
+  --text-2: #364354;
+  --text-3: #4F5D6E;
+  --text-4: #5F6B7B;
+  --text-5: #8792A1; /* decorative only: separators and icons, never body text */
+  --heading: #152A4A;
+  --muted: var(--text-4);
+  --soft-text: var(--text-4);
+
+  /* Accent */
+  --accent-solid: #1C7D70;
+  --accent-solid-hover: #186E62;
+  --accent-text: #1A7468;
+  --accent-gradient: linear-gradient(135deg, #1C7D70 0%, #23798E 55%, #2E6A93 100%);
+  --accent-gradient-hover: linear-gradient(135deg, #186E62 0%, #1D6779 55%, #275B80 100%);
+  --accent-glow: rgba(42, 157, 143, .28);
+  --focus-ring: 0 0 0 3px rgba(42, 157, 143, .30);
+  --link: #2E6489;
+  --sky-solid: #457B9D;
+  --danger-text: #B3263A;
+  --danger-solid: #C8303F;
+  --danger: var(--danger-text);
+  --teal-soft: var(--tone-teal-bg);
+
+  /* Tones: fg is text on bg; solid is dots, icons and bars; line is borders */
+  --tone-teal-fg: #1A6B61; --tone-teal-bg: #E4F4F0; --tone-teal-line: #C5E5DD; --tone-teal-solid: #2A9D8F;
+  --tone-sky-fg: #2A5A80;  --tone-sky-bg: #E8F0F8;  --tone-sky-line: #CCDDEC;  --tone-sky-solid: #457B9D;
+  --tone-amber-fg: #77560F; --tone-amber-bg: #FBF2DF; --tone-amber-line: #EAD7A6; --tone-amber-solid: #C2923A;
+  --tone-red-fg: #A12C3B;  --tone-red-bg: #FCECEE;  --tone-red-line: #F2D0D5;  --tone-red-solid: #C4505C;
+  --tone-violet-fg: #4F4A8C; --tone-violet-bg: #EFEEF9; --tone-violet-line: #D9D6F0; --tone-violet-solid: #7A7FB8;
+  --tone-green-fg: #2B653B; --tone-green-bg: #E7F4EA; --tone-green-line: #C9E5D0; --tone-green-solid: #3F8F55;
+
+  /* Elevation */
+  --shadow-xs: 0 1px 2px rgba(16, 32, 58, .05);
+  --shadow-sm: 0 1px 2px rgba(16, 32, 58, .04), 0 2px 6px rgba(16, 32, 58, .05);
+  --shadow-md: 0 2px 4px rgba(16, 32, 58, .04), 0 10px 24px rgba(16, 32, 58, .08);
+  --shadow-lg: 0 6px 14px rgba(16, 32, 58, .07), 0 24px 56px rgba(16, 32, 58, .16);
+  --shadow-accent: 0 4px 14px rgba(31, 133, 118, .28);
+
+  /* Skeleton */
+  --skeleton-base: #E7ECF2;
+  --skeleton-shine: rgba(255, 255, 255, .75);
+
+  /* Mesh used by the auth hero and empty states */
+  --mesh-1: rgba(42, 157, 143, .16);
+  --mesh-2: rgba(69, 123, 157, .16);
+  --mesh-3: rgba(120, 150, 230, .10);
+
+  /* Radius */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-pill: 999px;
+
+  /* Spacing (4px grid) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Type */
+  --body-font: 'Source Sans 3', 'Segoe UI', sans-serif;
+  --heading-font: 'Manrope', 'Segoe UI', sans-serif;
+  --mono-font: ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  /* Motion */
+  --dur-fast: 150ms;
+  --dur-base: 220ms;
+  --dur-slow: 350ms;
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  --ease-spring: cubic-bezier(.34, 1.4, .64, 1);
+}
+
+/* Dark palette. Kept in one custom-property block that the two selectors below share. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --navy: #1F3B63;
+  --navy-deep: #08101D;
+  --sky: #6FA6CF;
+  --teal: #3DB9A8;
+  --on-accent: #FFFFFF;
+
+  --bg: #0A111C;
+  --surface: #0F1928;
+  --surface-2: #142033;
+  --surface-3: #1A283E;
+  --surface-raised: #132036;
+  --glass-bg: rgba(13, 22, 36, .74);
+  --glass-solid: #0F1928;
+  --glass-border: rgba(64, 86, 118, .45);
+  --overlay: rgba(2, 6, 14, .62);
+
+  --line-soft: #172338;
+  --line: #213049;
+  --line-strong: #2F4262;
+
+  --text: #E8EEF6;
+  --text-2: #CCD6E3;
+  --text-3: #ACB9CB;
+  --text-4: #95A3B8;
+  --text-5: #6A7A92;
+  --heading: #F2F6FC;
+
+  --accent-solid: #1C7D70;
+  --accent-solid-hover: #24988A;
+  --accent-text: #56D2C0;
+  --accent-gradient: linear-gradient(135deg, #1C7D70 0%, #1F7A90 55%, #2C6C9A 100%);
+  --accent-gradient-hover: linear-gradient(135deg, #229787 0%, #238AA2 55%, #337BAF 100%);
+  --accent-glow: rgba(61, 185, 168, .34);
+  --focus-ring: 0 0 0 3px rgba(86, 210, 192, .34);
+  --link: #84BCE6;
+  --sky-solid: #6FA6CF;
+  --danger-text: #FF9AA5;
+  --danger-solid: #C8303F;
+
+  --tone-teal-fg: #6BDCCB; --tone-teal-bg: rgba(52, 190, 170, .14); --tone-teal-line: rgba(52, 190, 170, .32); --tone-teal-solid: #3DB9A8;
+  --tone-sky-fg: #93C6EE;  --tone-sky-bg: rgba(111, 166, 216, .15); --tone-sky-line: rgba(111, 166, 216, .32); --tone-sky-solid: #6FA6CF;
+  --tone-amber-fg: #EDC879; --tone-amber-bg: rgba(226, 176, 80, .14); --tone-amber-line: rgba(226, 176, 80, .32); --tone-amber-solid: #D6A84B;
+  --tone-red-fg: #FF9EA8;  --tone-red-bg: rgba(255, 105, 120, .13); --tone-red-line: rgba(255, 105, 120, .32); --tone-red-solid: #E56873;
+  --tone-violet-fg: #C2BEFA; --tone-violet-bg: rgba(150, 145, 240, .15); --tone-violet-line: rgba(150, 145, 240, .32); --tone-violet-solid: #9C97E6;
+  --tone-green-fg: #8DDCA6; --tone-green-bg: rgba(90, 200, 120, .13); --tone-green-line: rgba(90, 200, 120, .30); --tone-green-solid: #55B872;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, .3);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .28), 0 2px 8px rgba(0, 0, 0, .22);
+  --shadow-md: 0 2px 6px rgba(0, 0, 0, .3), 0 12px 28px rgba(0, 0, 0, .32);
+  --shadow-lg: 0 8px 18px rgba(0, 0, 0, .35), 0 28px 64px rgba(0, 0, 0, .5);
+  --shadow-accent: 0 4px 18px rgba(45, 180, 160, .3);
+
+  --skeleton-base: #1A2739;
+  --skeleton-shine: rgba(140, 170, 210, .12);
+
+  --mesh-1: rgba(52, 190, 170, .22);
+  --mesh-2: rgba(80, 140, 200, .22);
+  --mesh-3: rgba(130, 120, 240, .16);
+}

@@ -11,6 +11,7 @@ import { labelFor, useReferenceData } from './referenceData.js';
 import { AdminMarketplaceDashboard } from './AdminMarketplaceDashboard.jsx';
 import { AdminAuditLog } from './AdminAuditLog.jsx';
 import { AdminBilling } from './AdminBilling.jsx';
+import { SkeletonList } from './Skeleton.jsx';
 
 async function openSignedDocument(documentId) {
   // Open the tab synchronously so popup blockers allow it, then point it at the short-lived signed link.
@@ -88,7 +89,7 @@ function AgencyVerificationQueue() {
     <div className="page-heading admin-heading outbox-heading"><div><p className="eyebrow">TRUST AND SAFETY</p><h2>Agency verification</h2><p className="page-subtitle">Approve agencies whose business documents check out. Approval adds the verified badge sellers see on their requests.</p></div><button className="secondary-button" onClick={refresh} disabled={loading}><RefreshCw size={15} />Refresh</button></div>
     {error && <div className="auth-error" role="alert">{error}</div>}
     <section className="surface-section admin-queue">
-      {loading ? <div className="empty-state">Loading agency queue...</div> : agencies.length ? agencies.map((agency) => {
+      {loading ? <SkeletonList rows={3} lines={3} label="Loading agency queue..." /> : agencies.length ? agencies.map((agency) => {
         const reason = reasons[agency.organizationId]?.trim() ?? '';
         const blocked = processingId === agency.organizationId || !evidenceReviewed[agency.organizationId] || reason.length < 5;
         return <article className="verification-row" key={agency.organizationId}>
@@ -207,7 +208,7 @@ function AdminWorkspace({ account }) {
         <AdminMarketplaceDashboard />
         <AdminAuditLog />
         <section className="surface-section admin-queue">
-          {loading ? <div className="empty-state">Loading verification queue...</div> : sellers.length ? sellers.map((seller) => {
+          {loading ? <SkeletonList rows={3} lines={3} label="Loading verification queue..." /> : sellers.length ? sellers.map((seller) => {
             const Icon = seller.businessType === 'hotelier' ? Hotel : Building2;
             return <article className="verification-row" key={seller.organizationId}>
               <div className="verification-main"><div className="verification-title"><span className="role-option-icon"><Icon size={17} /></span><div><h2>{seller.organizationName}</h2><span>{seller.businessType} / {seller.countryCode}</span></div><span className="status-pill draft"><i />Pending</span></div>
@@ -236,7 +237,7 @@ function AdminWorkspace({ account }) {
         <div className="page-heading admin-heading outbox-heading"><div><p className="eyebrow">DELIVERY OPERATIONS</p><h2>Notification outbox</h2><p className="page-subtitle">Durable delivery attempts and retry state.</p></div><button className="secondary-button" onClick={refreshOutbox} disabled={outboxLoading}><RefreshCw size={15} />Refresh</button></div>
         <div className="outbox-summary">{outbox.summary.map((item) => <span key={item.status}><strong>{item.count}</strong> {item.status.replace('_', ' ')}</span>)}</div>
         <section className="surface-section admin-queue notification-outbox-queue">
-          {outboxLoading ? <div className="empty-state">Loading notification queue...</div> : outbox.entries.length ? outbox.entries.map((entry) => (
+          {outboxLoading ? <SkeletonList rows={4} avatar={false} label="Loading notification queue..." /> : outbox.entries.length ? outbox.entries.map((entry) => (
             <article className="outbox-entry" key={entry.id}>
               <div className="outbox-entry-main"><strong>{entry.title}</strong><span>{entry.organizationName} / {entry.eventType.replaceAll('_', ' ')}</span><small>Created {new Date(entry.createdAt).toLocaleString()}</small></div>
               <div className="outbox-entry-state"><span className={`status-pill ${entry.status === 'delivered' ? 'open' : 'draft'}`}><i />{entry.status.replace('_', ' ')}</span><small>{entry.attempts} attempts{entry.lastErrorCode ? ` / ${entry.lastErrorCode}` : ''}</small></div>

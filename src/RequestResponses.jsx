@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Check, Clock3, Eye, EyeOff, Minus, X } from 'lucide-react';
 import { getRequestSellerResponses } from './api.js';
 import { labelFor } from './referenceData.js';
+import { SkeletonList } from './Skeleton.jsx';
 
 const responseLabels = {
   offered: 'Offer sent',
@@ -64,7 +65,7 @@ export function SellerResponsePanel({ request }) {
         {request.status === 'open' && <DeadlineCountdown deadline={request.responseDeadline} />}
         {summary && <span className="table-secondary">{summary.matched} matched / {summary.offered} offered / {summary.viewed} viewed / {summary.declined} declined / {summary.notViewed} not viewed</span>}
       </summary>
-      {state.loading ? <p className="table-secondary">Loading seller responses...</p>
+      {state.loading ? <SkeletonList rows={2} avatar={false} label="Loading seller responses..." />
         : state.error ? <p className="auth-error" role="alert">{state.error}</p>
           : sellers.length ? (
             <ul className="seller-response-list">

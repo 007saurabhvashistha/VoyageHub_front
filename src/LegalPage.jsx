@@ -5,6 +5,7 @@ import { FileText, Globe2 } from 'lucide-react';
 import { getLegalDocument } from './api.js';
 import { LegalLinks } from './Legal.jsx';
 import { labelFor, useReferenceData } from './referenceData.js';
+import { SkeletonRegion, SkeletonText } from './Skeleton.jsx';
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'long' });
 
@@ -58,7 +59,7 @@ export default function LegalPage() {
         <LegalLinks />
       </header>
       <article className="legal-document">
-        {state.loading ? <p>Loading {typeLabel}...</p> : state.error ? (
+        {state.loading ? <SkeletonRegion label={`Loading ${typeLabel}...`}><SkeletonText lines={8} /></SkeletonRegion> : state.error ? (
           <div className="empty-state"><FileText size={22} /><strong>{typeLabel}</strong><span>{state.error}</span></div>
         ) : (
           <>

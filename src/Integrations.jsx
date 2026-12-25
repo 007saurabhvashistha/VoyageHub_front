@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Copy, KeyRound, Plus, RotateCcw, Send, Trash2, Webhook } from 'lucide-react';
 import { createApiToken, createWebhookEndpoint, deleteWebhookEndpoint, listApiTokens, listWebhookDeliveries, listWebhookEndpoints, retryWebhookDelivery, revokeApiToken, rotateWebhookSecret, sendWebhookTest, updateWebhookEndpoint } from './api.js';
 import { labelFor, useReferenceData } from './referenceData.js';
+import { SkeletonList } from './Skeleton.jsx';
 
 const deliveryStateClass = { delivered: 'open', pending: 'draft', processing: 'draft', retrying: 'draft', dead_letter: 'cancelled', cancelled: 'cancelled' };
 
@@ -170,7 +171,7 @@ export function IntegrationsPanel() {
 
       {revealed && <div className="invite-link-box"><input className="form-input" readOnly value={revealed.secret} onFocus={(event) => event.target.select()} aria-label={`Signing secret for ${revealed.url}`} /><button type="button" className="secondary-button" onClick={copySecret}><Copy size={14} />Copy secret</button><button type="button" className="secondary-button" onClick={() => setRevealed(null)}>Done</button><small>Store this in your receiver's secret store. It will not be shown again; rotate it if it is lost or exposed.</small></div>}
 
-      {!state ? <div className="empty-state">Loading webhooks...</div> : endpoints.length ? (
+      {!state ? <SkeletonList rows={2} avatar={false} lines={3} label="Loading webhooks..." /> : endpoints.length ? (
         <div className="role-table-wrap"><table className="role-table"><thead><tr><th>ENDPOINT</th><th>EVENTS</th><th>STATUS</th><th>LAST SUCCESS</th><th><span className="visually-hidden">Actions</span></th></tr></thead><tbody>
           {endpoints.map((endpoint) => (
             <tr key={endpoint.id}>

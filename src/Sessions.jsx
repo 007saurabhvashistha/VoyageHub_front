@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LogOut, RefreshCw, Trash2 } from 'lucide-react';
 import { listAuthSessions, revokeAuthSession, signOutEverywhere } from './api.js';
+import { SkeletonTable } from './Skeleton.jsx';
 
 function dateTime(value) {
   return new Date(value).toLocaleString();
@@ -66,7 +67,7 @@ export function SessionManagementPanel() {
     </div>
     {error && <div className="auth-error" role="alert">{error}</div>}
     {notice && <p className="team-notice" role="status">{notice}</p>}
-    {loading ? <div className="empty-state">Loading sessions...</div> : sessions.length ? <div className="role-table-wrap"><table className="role-table"><thead><tr><th>SESSION</th><th>ORGANIZATION</th><th>SIGNED IN</th><th>EXPIRES</th><th>STATUS</th><th><span className="visually-hidden">Actions</span></th></tr></thead><tbody>
+    {loading ? <SkeletonTable rows={3} columns={['1.4fr','1.2fr','1fr','1fr','.8fr','.6fr']} avatar={false} pill={4} hideOnSmall={[2, 3]} label="Loading sessions..." /> : sessions.length ? <div className="role-table-wrap"><table className="role-table"><thead><tr><th>SESSION</th><th>ORGANIZATION</th><th>SIGNED IN</th><th>EXPIRES</th><th>STATUS</th><th><span className="visually-hidden">Actions</span></th></tr></thead><tbody>
       {sessions.map((session) => <tr key={session.id}>
         <td><strong>{session.current ? 'This device' : 'Signed-in session'}</strong></td>
         <td>{session.organizationName}<small>{session.businessType}</small></td>

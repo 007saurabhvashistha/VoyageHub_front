@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, MessageSquareQuote, RefreshCw, ShieldCheck } from 'lucide-react';
 import { decideWrittenReview, getAdminWrittenReviews } from './api.js';
 import { reviewStatusClass, reviewStatusLabel } from './writtenReviews.js';
+import { SkeletonList } from './Skeleton.jsx';
 
 const statuses = ['pending', 'published', 'rejected'];
 
@@ -51,7 +52,7 @@ export function AdminWrittenReviews() {
       <section className="surface-section admin-queue admin-written-reviews">
         <label className="field-label">Status<select className="form-select" value={status} onChange={(event) => { setActionError(''); setStatus(event.target.value); }}>{statuses.map((item) => <option key={item} value={item}>{reviewStatusLabel(item)}</option>)}</select></label>
         {error && <div className="auth-error" role="alert">{error}</div>}
-        {loading ? <div className="empty-state">Loading reviews...</div> : reviews.length ? reviews.map((review) => (
+        {loading ? <SkeletonList rows={3} lines={3} label="Loading reviews..." /> : reviews.length ? reviews.map((review) => (
           <article className="dispute-admin-entry" key={review.id}>
             <div className="verification-title"><span className="role-option-icon"><MessageSquareQuote size={17} /></span><div><h3>{review.requestCode} / {review.rating} / 5</h3><span>{review.reviewerName} about {review.revieweeName}</span></div><span className={`status-pill ${reviewStatusClass(review.commentStatus)}`}><i />{reviewStatusLabel(review.commentStatus)}</span></div>
             <p>{review.comment}</p>

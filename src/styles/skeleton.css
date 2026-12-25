@@ -1,0 +1,91 @@
+/* Skeleton placeholders shaped like the content they stand in for. See src/Skeleton.jsx. */
+.skeleton-region { position: relative; }
+.skeleton {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: var(--skeleton-base);
+  border-radius: var(--radius-sm);
+  isolation: isolate;
+}
+.skeleton::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background: linear-gradient(90deg, transparent 0%, var(--skeleton-shine) 50%, transparent 100%);
+  transform: translateX(-100%);
+  animation: skeleton-shimmer 1.4s var(--ease-in-out) infinite;
+}
+@keyframes skeleton-shimmer { to { transform: translateX(100%); } }
+
+.skeleton-line { height: 10px; border-radius: var(--radius-xs); }
+.skeleton-line.sm { height: 8px; }
+.skeleton-line.lg { height: 14px; }
+.skeleton-line.xl { height: 22px; border-radius: var(--radius-sm); }
+.skeleton-avatar { flex: none; border-radius: 8px; }
+.skeleton-avatar.round { border-radius: 50%; }
+.skeleton-pill { width: 64px; height: 20px; border-radius: var(--radius-pill); }
+.skeleton-stack { display: grid; min-width: 0; flex: 1; gap: 7px; }
+
+/* Table rows: same grid rhythm as .request-table and .role-table. */
+.skeleton-table { width: 100%; }
+.skeleton-table-head, .skeleton-table-row { display: grid; grid-template-columns: var(--skeleton-cols); align-items: center; gap: 14px; }
+.skeleton-table-head { height: 36px; border-bottom: 1px solid var(--line); }
+.skeleton-table-row { min-height: 66px; border-bottom: 1px solid var(--line-soft); }
+.skeleton-table-row:last-child { border-bottom: 0; }
+.skeleton-cell { display: flex; min-width: 0; align-items: center; gap: 10px; }
+
+/* Lists: seller requests, offers, notifications, verification queues. */
+.skeleton-list-row { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line-soft); }
+.skeleton-list-row:last-child { border-bottom: 0; }
+.skeleton-list-row .skeleton-side { display: grid; flex: none; justify-items: end; gap: 7px; }
+.notification-list .skeleton-list-row { padding: 12px 14px; }
+
+/* Metric strip: mirrors .metric-strip / .report-metric-strip. */
+.skeleton-metric-strip { display: grid; grid-template-columns: repeat(var(--skeleton-count, 4), minmax(0, 1fr)); margin-bottom: 20px; padding: 17px 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.skeleton-metric { display: grid; gap: 10px; padding: 0 22px; border-right: 1px solid var(--line); }
+.skeleton-metric:last-child { border-right: 0; }
+
+/* Cards: billing plans, integrations, team. */
+.skeleton-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.skeleton-card { display: grid; gap: 10px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+
+/* A modal-sized placeholder while the offer comparison loads. */
+.skeleton-modal { display: grid; gap: 14px; }
+
+@media (max-width: 680px) {
+  .skeleton-metric-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 15px; }
+  .skeleton-metric { padding: 0 14px; }
+  .skeleton-metric:nth-child(2n) { border-right: 0; }
+  .skeleton-table-head, .skeleton-table-row { grid-template-columns: var(--skeleton-cols-sm, var(--skeleton-cols)); }
+  .skeleton-table .skeleton-hide-sm { display: none; }
+}
+
+/* Workspace shell placeholder (account check and lazy screens). */
+.shell-skeleton { min-height: 100vh; background: var(--bg); }
+.shell-skeleton-side { position: fixed; inset: 0 auto 0 0; display: flex; width: 244px; flex-direction: column; gap: 10px; padding: 24px 16px; background: var(--surface); border-right: 1px solid var(--line); }
+.shell-skeleton-brand { display: flex; align-items: center; gap: 11px; padding: 0 7px 22px; }
+.shell-skeleton-switcher { margin-bottom: 18px; }
+.shell-skeleton-nav { display: flex; height: 34px; align-items: center; gap: 12px; padding: 0 11px; }
+.shell-skeleton-main { margin-left: 244px; }
+.shell-skeleton-top { display: flex; height: 62px; align-items: center; justify-content: space-between; padding: 0 35px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.shell-skeleton-actions { display: flex; align-items: center; gap: 14px; }
+.page-skeleton .full-section { min-height: 0; }
+
+@media (max-width: 1200px) {
+  .shell-skeleton-side { width: 218px; }
+  .shell-skeleton-main { margin-left: 218px; }
+  .shell-skeleton-top { padding: 0 24px; }
+}
+@media (max-width: 980px) {
+  .shell-skeleton-side { width: 68px; padding: 24px 10px; }
+  .shell-skeleton-side .skeleton-stack, .shell-skeleton-nav .skeleton-line, .shell-skeleton-switcher { display: none; }
+  .shell-skeleton-brand, .shell-skeleton-nav { justify-content: center; padding: 0 0 6px; }
+  .shell-skeleton-main { margin-left: 68px; }
+}
+@media (max-width: 680px) {
+  .shell-skeleton-side { inset: auto 0 0; width: auto; height: 60px; flex-direction: row; justify-content: space-around; padding: 8px; border-top: 1px solid var(--line); border-right: 0; }
+  .shell-skeleton-brand { display: none; }
+  .shell-skeleton-main { margin-left: 0; }
+  .shell-skeleton-top { height: 54px; padding: 0 16px; }
+}

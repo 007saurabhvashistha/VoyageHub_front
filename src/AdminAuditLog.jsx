@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { RefreshCw, Search } from 'lucide-react';
 import { listAdminAuditEvents } from './api.js';
+import { SkeletonTable } from './Skeleton.jsx';
 
 const emptyFilters = { q: '', source: '', action: '', from: '', to: '' };
 
@@ -52,7 +53,7 @@ export function AdminAuditLog() {
       <button className="secondary-button" disabled={loading}><Search size={14} />Search</button>
     </form>
     {error && <div className="auth-error" role="alert">{error}</div>}
-    {loading ? <div className="empty-state">Loading audit events...</div> : events.length ? <div className="role-table-wrap"><table className="role-table"><thead><tr><th>WHEN</th><th>ORGANIZATION</th><th>ACTOR</th><th>ACTION</th><th>SOURCE</th><th>DETAILS</th></tr></thead><tbody>
+    {loading ? <SkeletonTable rows={6} columns={['1fr','1.2fr','1.2fr','1.2fr','.8fr','.6fr']} avatar={false} pill={false} label="Loading audit events..." /> : events.length ? <div className="role-table-wrap"><table className="role-table"><thead><tr><th>WHEN</th><th>ORGANIZATION</th><th>ACTOR</th><th>ACTION</th><th>SOURCE</th><th>DETAILS</th></tr></thead><tbody>
       {events.map((event) => <tr key={`${event.source}:${event.id}`}>
         <td>{new Date(event.createdAt).toLocaleString()}</td>
         <td>{event.organizationName ?? 'Platform'}<small>{event.organizationId ?? ''}</small></td>

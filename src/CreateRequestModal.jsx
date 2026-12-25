@@ -6,6 +6,7 @@ import { labelFor, useReferenceData } from './referenceData.js';
 import { DestinationPicker } from './DestinationPicker.jsx';
 import { AudiencePreview, StopsEditor, routeText } from './LeadDestinations.jsx';
 import { createAgencyRequestTemplate, getAgencyRequestTemplates, listMarketplaceSuppliers, searchDestinations } from './api.js';
+import { SkeletonRegion, SkeletonText } from './Skeleton.jsx';
 
 function SupplierInvitePicker({ selected, onChange, maxInvited }) {
   const [search, setSearch] = useState('');
@@ -297,7 +298,7 @@ export function CreateRequestModal({ draft, onClose, onCreate, onPublish }) {
             {formError && <p className={formError.startsWith('Template "') ? 'import-success' : 'auth-error'} role={formError.startsWith('Template "') ? 'status' : 'alert'}>{formError}</p>}
             <div className="modal-actions"><button type="button" className="secondary-button" onClick={onClose}>Keep draft</button><button type="button" className="primary-button" onClick={onPublish}>Publish request</button></div>
           </>
-        ) : !reference ? <div className="empty-state">{referenceError || 'Loading request options...'}</div> : (
+        ) : !reference ? (referenceError ? <div className="empty-state">{referenceError}</div> : <SkeletonRegion label="Loading request options..."><SkeletonText lines={6} /></SkeletonRegion>) : (
           <>
           {requestTemplates.length > 0 && <label className="field-label">Use a saved request template<select className="form-select" value={selectedTemplateId} onChange={applyRequestTemplate}><option value="">Choose a template</option>{requestTemplates.map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}</select></label>}
           <label className="secondary-button document-upload"><FileUp size={15} />Import CRM JSON<input type="file" className="visually-hidden" accept="application/json,.json" onChange={importCrmRequest} /></label>

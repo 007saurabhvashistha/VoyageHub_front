@@ -4,6 +4,8 @@ import { routeText } from './LeadDestinations.jsx';
 import { DeadlineCountdown } from './RequestResponses.jsx';
 import { listMarketplaceSuppliers, listPreferredSuppliers, setPreferredSupplier } from './api.js';
 import { OfferPrice } from './useDisplayCurrency.jsx';
+import { SkeletonList, SkeletonMetricStrip, SkeletonTable } from './Skeleton.jsx';
+import { CountUp } from './CountUp.jsx';
 
 export function NotificationPopover({ notifications, unreadCount, loading, onClose, onRead, onReadAll }) {
   return (
@@ -11,7 +13,7 @@ export function NotificationPopover({ notifications, unreadCount, loading, onClo
       <header><div><strong>Notifications</strong><small>{unreadCount} unread</small></div><button className="icon-button" aria-label="Close notifications" onClick={onClose}><X size={16} /></button></header>
       {unreadCount > 0 && <button className="notification-read-all" onClick={onReadAll}>Mark all as read</button>}
       <div className="notification-list">
-        {loading ? <div className="notification-empty">Loading notifications...</div> : notifications.length ? notifications.map((notification) => <button className={`notification-item ${notification.readAt ? 'read' : 'unread'}`} key={notification.id} onClick={() => !notification.readAt && onRead(notification)}><span className="notification-dot" /><span><strong>{notification.title}</strong><small>{notification.message}</small><time>{new Date(notification.createdAt).toLocaleString()}</time></span></button>) : <div className="notification-empty">No notifications yet.</div>}
+        {loading ? <SkeletonList rows={4} avatar={false} side={false} lines={3} label="Loading notifications..." /> : notifications.length ? notifications.map((notification) => <button className={`notification-item ${notification.readAt ? 'read' : 'unread'}`} key={notification.id} onClick={() => !notification.readAt && onRead(notification)}><span className="notification-dot" /><span><strong>{notification.title}</strong><small>{notification.message}</small><time>{new Date(notification.createdAt).toLocaleString()}</time></span></button>) : <div className="notification-empty">No notifications yet.</div>}
       </div>
     </section>
   );
@@ -61,21 +63,21 @@ export function Overview({ requests, offers, loading, onOpenRequests, onOpenOffe
   }));
   return (
     <>
-      <section className="metric-strip" aria-label="Workspace summary">
+      {loading && !requests.length ? <SkeletonMetricStrip label="Loading workspace summary..." /> : <section className="metric-strip" aria-label="Workspace summary">
         <Metric label="Open requests" value={String(openRequests).padStart(2, '0')} note="Published by your agency" icon={FileText} />
         <Metric label="Verified offers" value={String(offerCount).padStart(2, '0')} note="From eligible sellers" icon={MessageSquareText} accent="teal" />
         <Metric label="Drafts" value={String(drafts).padStart(2, '0')} note="Not visible to sellers" icon={Clock3} />
         <Metric label="Awarded" value={String(awarded).padStart(2, '0')} note="Booking confirmation pending" icon={ArrowDownUp} />
-      </section>
+      </section>}
 
       <div className="overview-grid">
         <section className="surface-section requests-section">
           <div className="section-heading"><div><p className="eyebrow">YOUR PIPELINE</p><h2>Requests in motion</h2></div><button className="text-button" onClick={onOpenRequests}>All requests <ChevronRight size={15} /></button></div>
-          {loading ? <div className="empty-state">Loading requests...</div> : requests.length ? <RequestTable requests={requests.slice(0, 4)} compact onOpenRequest={onOpenRequest} /> : <div className="empty-state"><FileText size={22} /><strong>No requests yet</strong><span>Create your first destination request.</span></div>}
+          {loading ? <SkeletonTable rows={4} columns={['minmax(150px, 2fr)','1.2fr','.8fr','.6fr','.9fr']} hideOnSmall={[1, 2, 3]} label="Loading requests..." /> : requests.length ? <RequestTable requests={requests.slice(0, 4)} compact onOpenRequest={onOpenRequest} /> : <div className="empty-state"><FileText size={22} /><strong>No requests yet</strong><span>Create your first destination request.</span></div>}
         </section>
         <section className="surface-section offers-section">
           <div className="section-heading"><div><p className="eyebrow">LATEST RESPONSES</p><h2>Recent offers</h2></div><button className="icon-button" aria-label="View all offers" onClick={onOpenOffers}><ArrowUpRight size={17} /></button></div>
-          <div className="recent-offers">{recentOffers.length ? recentOffers.map((offer) => <OfferRow key={`${offer.seller}-${offer.request}`} offer={offer} compact />) : <div className="empty-state compact-empty">No verified offers received.</div>}</div>
+          <div className="recent-offers">{loading && !offers.length ? <SkeletonList rows={3} label="Loading offers..." /> : recentOffers.length ? recentOffers.map((offer) => <OfferRow key={`${offer.seller}-${offer.request}`} offer={offer} compact />) : <div className="empty-state compact-empty">No verified offers received.</div>}</div>
           <button className="offers-link" onClick={onOpenOffers}>Review all offers <ArrowUpRight size={15} /></button>
         </section>
       </div>
@@ -89,7 +91,7 @@ function Metric({ label, value, note, icon: Icon, accent }) {
   return (
     <div className="metric">
       <div className="metric-top"><span>{label}</span><Icon size={17} className={accent === 'teal' ? 'metric-icon teal' : 'metric-icon'} strokeWidth={1.8} /></div>
-      <strong>{value}</strong>
+      <strong><CountUp value={value} /></strong>
       <small>{note}</small>
     </div>
   );
@@ -108,7 +110,7 @@ export function RequestWorkspace({ requests, loading, query, setQuery, statusFil
         </div>
         <label className="search-field"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search requests" aria-label="Search requests" /></label>
       </div>
-      {loading ? <div className="empty-state">Loading requests...</div> : requests.length ? <RequestTable requests={requests} onOpenRequest={onOpenRequest} onCloneRequest={onCloneRequest} onExtendDeadline={onExtendDeadline} onCancelRequest={onCancelRequest} /> : <div className="empty-state"><FileText size={24} /><strong>No requests match</strong><span>Try another status or create a request.</span><button className="text-button" onClick={onCreate}><Plus size={15} />Create request</button></div>}
+      {loading ? <SkeletonTable rows={6} columns={['minmax(170px, 2fr)','1.2fr','.8fr','.6fr','.9fr']} hideOnSmall={[1, 2, 3]} label="Loading requests..." /> : requests.length ? <RequestTable requests={requests} onOpenRequest={onOpenRequest} onCloneRequest={onCloneRequest} onExtendDeadline={onExtendDeadline} onCancelRequest={onCancelRequest} /> : <div className="empty-state"><FileText size={24} /><strong>No requests match</strong><span>Try another status or create a request.</span><button className="text-button" onClick={onCreate}><Plus size={15} />Create request</button></div>}
     </section>
   );
 }
@@ -258,7 +260,7 @@ export function SupplierWorkspace() {
         ))}
       </div>
       {!loading && suppliers.length === 0 && <div className="empty-state"><UsersRound size={23} /><strong>{showFavorites ? 'No preferred suppliers yet' : 'No verified suppliers found'}</strong><span>{showFavorites ? 'Save a supplier from the directory to find it here and invite it faster.' : 'Try another destination or check back as partners complete verification.'}</span></div>}
-      {loading && <div className="empty-state">Loading verified suppliers...</div>}
+      {loading && <SkeletonList rows={5} side={false} label="Loading verified suppliers..." />}
       <div className="supplier-pagination"><span>{total ? `${directory.pagination.offset + 1}-${Math.min(directory.pagination.offset + suppliers.length, total)} of ${total}` : '0 suppliers'}</span><div><button className="secondary-button" disabled={page === 0 || loading} onClick={() => setPage((current) => Math.max(0, current - 1))}>Previous</button><button className="secondary-button" disabled={loading || (page + 1) * 25 >= total} onClick={() => setPage((current) => current + 1)}>Next</button></div></div>
     </section>
   );
