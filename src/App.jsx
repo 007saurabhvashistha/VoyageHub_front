@@ -29,6 +29,7 @@ import {
   Plus,
   ShieldCheck,
   UsersRound,
+  Upload,
   UserCog,
   Webhook,
 } from 'lucide-react';
@@ -47,6 +48,7 @@ import { MfaChallengePage, MfaSecurityPanel, MfaSetupPage } from './MfaSecurity.
 import { CookieNotice, LegalAcceptanceGate, LegalLinks } from './Legal.jsx';
 import { AccountPanel, DeletionPendingPage } from './AccountPanel.jsx';
 import { CreateRequestModal } from './CreateRequestModal.jsx';
+import { RequestImportModal } from './RequestImportModal.jsx';
 import { OfferComparison, DeadlineExtensionModal, TripChangeModal, MessageThreadModal } from './OfferComparison.jsx';
 import { NotificationPopover, pageSubtitle, Overview, RequestWorkspace, OfferWorkspace, SupplierWorkspace } from './MarketplaceViews.jsx';
 
@@ -314,6 +316,7 @@ function Workspace({ role, account }) {
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [createOpen, setCreateOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [draftToPublish, setDraftToPublish] = useState(null);
   const [responseTarget, setResponseTarget] = useState(null);
   const [comparison, setComparison] = useState(null);
@@ -611,9 +614,12 @@ function Workspace({ role, account }) {
               <h1>{activePage === 'Overview' ? `Good morning, ${details.name.split(' ')[0]}` : activePage}</h1>
               <p className="page-subtitle">{activePage === 'Overview' ? overviewSubtitle(role) : pageSubtitle(activePage, role)}</p>
             </div>
-            {!['Security', 'Team', 'Integrations'].includes(activePage) && (role !== 'agency' || canWriteRequests) && <button className="primary-button" onClick={() => role === 'agency' ? setCreateOpen(true) : setActivePage(details.action)}>
-              {role === 'agency' ? <Plus size={17} /> : <ArrowUpRight size={16} />}{details.action}
-            </button>}
+            {!['Security', 'Team', 'Integrations'].includes(activePage) && (role !== 'agency' || canWriteRequests) && <div className="page-heading-actions">
+              {role === 'agency' && <button className="secondary-button" onClick={() => setImportOpen(true)}><Upload size={15} />Import from CRM</button>}
+              <button className="primary-button" onClick={() => role === 'agency' ? setCreateOpen(true) : setActivePage(details.action)}>
+                {role === 'agency' ? <Plus size={17} /> : <ArrowUpRight size={16} />}{details.action}
+              </button>
+            </div>}
           </div>
 
           {marketplaceError && <div className="auth-error marketplace-error" role="alert">{marketplaceError}</div>}
@@ -660,6 +666,11 @@ function Workspace({ role, account }) {
         </div>
       </main>
 
+      {importOpen && <RequestImportModal onClose={() => setImportOpen(false)} onImported={(result) => {
+        setImportOpen(false);
+        setActivePage('Requests');
+        setToast(`${result.created.length} draft request${result.created.length === 1 ? '' : 's'} imported${result.totals.duplicates ? `; ${result.totals.duplicates} already imported and skipped` : ''}. Review and publish them from Requests.`);
+      }} />}
       {createOpen && <CreateRequestModal draft={draftToPublish} onClose={() => { setCreateOpen(false); setDraftToPublish(null); }} onCreate={saveRequestDraft} onPublish={publishDraft} />}
 
       {responseTarget && <OfferFormModal role={role} target={responseTarget} roomTypes={[...new Set(inventory.map((item) => item.roomType))]} onClose={() => setResponseTarget(null)} onSubmit={saveSellerOffer} />}

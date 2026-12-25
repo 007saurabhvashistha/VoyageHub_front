@@ -632,6 +632,14 @@ export function cancelAccountDeletion() {
   return request('/v1/account/deletion/cancel', { method: 'POST', body: JSON.stringify({}) }, true);
 }
 
+/** CRM import: mode 'preview' checks every row; 'import' creates the ready rows as drafts. */
+export function importMarketplaceRequests(file, mode = 'preview') {
+  const form = new FormData();
+  form.append('mode', mode);
+  form.append('file', file);
+  return request('/v1/marketplace/requests/import', { method: 'POST', body: form }, true);
+}
+
 export function closeMarketplaceRequest(requestId) {
   return request(`/v1/marketplace/requests/${requestId}/close`, { method: 'POST', body: JSON.stringify({}) }, true);
 }

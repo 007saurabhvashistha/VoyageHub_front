@@ -991,3 +991,24 @@ img { max-width: 100%; }
   .blocked-dates-form { grid-template-columns: minmax(0, 1fr); }
   .blocked-badge { display: block; width: max-content; margin: 4px auto 0; }
 }
+
+/* Agency CRM lead import */
+.page-heading-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.page-heading-actions .secondary-button { display: inline-flex; align-items: center; gap: 6px; }
+.request-import-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 4px 0 8px; }
+.request-import-file { position: relative; max-width: 100%; overflow: hidden; cursor: pointer; }
+.request-import-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.request-import-totals { margin: 14px 0 8px; color: var(--navy); font-size: 12px; font-weight: 600; }
+.request-import-table { max-height: 320px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
+.request-import-table table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.request-import-table th, .request-import-table td { padding: 7px 9px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.request-import-table th { position: sticky; top: 0; color: #5E6974; background: #F7F8FA; font-weight: 600; }
+.request-import-table td strong, .request-import-table td small { display: block; overflow-wrap: anywhere; }
+.request-import-message { margin-top: 3px; color: #9B303B; }
+
+@media (max-width: 560px) {
+  .page-heading-actions { width: 100%; }
+  .page-heading-actions > button { flex: 1 1 auto; justify-content: center; }
+  .request-import-actions { flex-direction: column; align-items: stretch; }
+  .request-import-table th:nth-child(2), .request-import-table td:nth-child(2) { display: none; }
+}
